@@ -535,6 +535,16 @@ class Strata:
             return s.MODELS, {**s.FAMILIES, **self.own_families()}, list(s.CONTEXTS), "setup.py"
         return FALLBACK_MODELS, FALLBACK_FAMILIES, FALLBACK_CONTEXTS, "built-in table (setup.py not importable)"
 
+    def multi_family(self, family: str | None) -> bool:
+        """A family whose model arrives as several files and runs on its own engine (setup.py's MULTI_FILE_FAMILIES:
+        DeepSeek-V4.1-Flash).  An older setup.py without that table is still told apart by the family name."""
+        if not family:
+            return False
+        families = getattr(self.setup_module(), "MULTI_FILE_FAMILIES", None)
+        if isinstance(families, dict):
+            return family in families
+        return family == "deepseek41"
+
     def own_families(self) -> dict:
         """setup.py's OWN_PATH_FAMILIES (Qwen3.6-35B-A3B): families with an engine path of their own.  They are not in FAMILIES
         (whose entries are Flash-Next files with packs), so the model list used to leave them out and the app's Qwen3.6 page
@@ -1024,6 +1034,17 @@ class Strata:
         hw = hw or {}
         vendor = hw.get("engine_vendor")
         return [g for g in hw.get("gpus", []) if g.get("usable") and (not vendor or not g.get("vendor") or g.get("vendor") == vendor)]
+
+    def dsv41_plan(self, hw: dict, disk_free_gb: float | None = None, gpus=None, model: str | None = None) -> dict:
+        """Where DeepSeek-V4.1-Flash goes on this computer (strata_control/dsv41_fit.py): the cards this launch names,
+        else every card the engine drives; the numbers, lines and warnings the Terminal shows."""
+        from strata_control import dsv41_fit
+        cards = self.engine_gpus(hw)
+        if gpus is not None:
+            wanted = {int(gpus)} if isinstance(gpus, int) else {int(g) for g in gpus}
+            cards = [c for c in cards if int(c.get("index", -1)) in wanted]
+        return dsv41_fit.plan(cards, (hw or {}).get("ram_gb"), disk_free_gb,
+                              context=int((hw or {}).get("dsv41_context") or 8192), model=model)
 
     # ---- a Mac (Apple Silicon): unified memory, the Metal engine.  The rules are strata_control/mac_fit.py's (the same module
     # metal/setup_mac.py uses), so the app, the Terminal and a Mac that builds the engine itself judge a model the same way.
