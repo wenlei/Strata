@@ -180,7 +180,9 @@ class EngineUpdate(UpdaterCase):
         ran = (self.root / "ran.txt").read_text().splitlines()[0]
         self.assertIn(os.sep + ".s" + os.sep, ran)
         phases = [e.get("phase") for e in events if e.get("event") == "phase"]
-        self.assertEqual(phases, ["feed", "download", "verify", "verify", "test", "switch", "done"])
+        self.assertEqual(phases[:4], ["feed", "download", "verify", "verify"])
+        self.assertEqual(set(phases[4:-2]), {"test"})  # loading and generation can each report progress
+        self.assertEqual(phases[-2:], ["switch", "done"])
         progress = [e for e in events if e.get("event") == "progress"]
         self.assertTrue(progress and progress[-1]["percent"] == 100 and progress[-1]["done"] == progress[-1]["total"])
         self.assertEqual(sorted(p.name for p in (self.components / ".s").iterdir()), [], "staging is cleaned")
@@ -476,8 +478,42 @@ class LazyModel(UpdaterCase):
         self.assertEqual(verify.call_args.kwargs["load"], True)
 
     def test_an_engine_that_cannot_answer_does_not_pass(self):
-        with self.assertRaisesRegex(updater.TestStartFailed, "one-token probe"):
+        with self.assertRaises(updater.TestStartFailed) as caught:
             self.run_default({"ok": True, "state": "ready", "generation_ready": False}, {"ok": False, "state": "failed", "error": "probe_generation_no_tokens"})
+        self.assertIn("probe_generation_no_tokens", caught.exception.reason)
+
+    def test_text_probe_leaves_saved_vision_mcp_and_agent_services_alone(self):
+        from strata_control import profiles, runtime
+        config = json.loads(self.config.read_text())
+        config.update(vision={"exe": "old-picture-reader"}, args=["--vision", "--max-context", "8192"],
+                      mcp_servers={"notes": {"command": "notes"}}, mcpServers={"files": {"command": "files"}},
+                      api_key=["fixture-key"])
+        source = json.dumps(config)
+        self.config.write_text(source)
+        stage = self.root / "stage"
+        stage.mkdir()
+        component = ec.read_manifest(fx.build_package(self.root / "package", "0.1.46", key=self.key))
+
+        def start(name, **kwargs):
+            path, _, _ = profiles.resolve(name)
+            staged = json.loads(path.read_text())
+            self.assertTrue(path.is_relative_to(stage))
+            self.assertTrue({"vision", "mcp_servers", "mcpServers"}.isdisjoint(staged))
+            self.assertEqual(staged["args"], ["--max-context", "4096"])
+            self.assertEqual(staged["api_key"], config["api_key"])
+            self.assertEqual(os.environ.get("STRATA_AGENT_DISABLE"), "1")
+            return {"ok": True, "state": "ready", "generation_ready": False}
+
+        verified = {"ok": True, "state": "ready", "generation_ready": True}
+        with mock.patch.dict(os.environ, {"STRATA_AGENT_DISABLE": "0"}):
+            with mock.patch.object(runtime, "start", side_effect=start), \
+                 mock.patch.object(runtime, "verify", return_value=verified) as verify, \
+                 mock.patch.object(runtime, "stop"):
+                result = updater.default_test_start(stage, component, self.ctx())
+            self.assertEqual(os.environ["STRATA_AGENT_DISABLE"], "0")
+        self.assertTrue(result["generation_ready"])
+        verify.assert_called_once_with("updtest", timeout=60, load=True)
+        self.assertEqual(self.config.read_text(), source)
 
 
 class OtherComponents(UpdaterCase):
@@ -700,6 +736,56 @@ class Cli(UpdaterCase):
         self.assertEqual(code, 0)
         self.assertTrue(any(r.get("event") == "progress" and r["percent"] == 100 for r in records))
         self.assertTrue(records[-1]["ok"] and records[-1]["results"][0]["status"] == "updated")
+
+    def test_settings_progress_observes_both_archives_while_stdout_stays_json(self):
+        from feed_tool import build_feed, pack_control, pack_engine
+        from strata_cli import update_cmd
+        from strata_control import atomic
+
+        control = self.root / "test-control"
+        control.mkdir()
+        (control / "strata.py").write_text("print('strata 1.0.0')\n", encoding="utf-8")
+        control_dir = self.release / "control"
+        control_dir.mkdir()
+        control_pkg = pack_control(control, control_dir, version="1.0.0", platform=PLATFORM,
+                                   fmt="zip" if WINDOWS else "tar.gz")
+        self.install_current()
+        engine_dir = self.release / "engine"
+        engine_dir.mkdir()
+        source = fx.build_package(self.root / "new-engine", "0.1.46", key=self.key, padding=3_000_000)
+        engine_pkg = pack_engine(source, engine_dir)
+        build_feed(self.release, key=self.key, sequence=1, engine_dir=engine_dir, control_dir=control_dir)
+        resumed = 7_000
+        part = updater.updates_dir(self.components) / "partial" / (engine_pkg["sha256"][:16] + ".part")
+        part.parent.mkdir(parents=True)
+        part.write_bytes((self.release / engine_pkg["url"]).read_bytes()[:resumed])
+
+        path = self.root / "progress.json"
+        snapshots = []
+        write = atomic.write_text
+
+        def observe(target, text, **kwargs):
+            write(target, text, **kwargs)
+            if target == path:
+                snapshots.append(json.loads(path.read_text(encoding="utf-8")))
+
+        with mock.patch.dict(os.environ, {update_cmd.ENV_SETTINGS_PROGRESS: str(path)}), \
+                mock.patch.object(atomic, "write_text", side_effect=observe), \
+                mock.patch.object(updater, "default_test_start", return_value={"ok": True, "mode": "smoke"}):
+            self.assertEqual(self.cli("update", "--check", "--output", "json", *self.common())[0], 0)
+            self.assertFalse(path.exists())
+            code, text, _ = self.cli("update", "--output", "json", *self.common())
+        self.assertEqual(code, 0, text)
+        self.assertTrue(json.loads(text)["ok"])
+        for component, size, initial in (("engine", engine_pkg["size"], resumed), ("control", control_pkg["size"], 0)):
+            rows = [r for r in snapshots if r["component"] == component]
+            self.assertEqual(list(dict.fromkeys(r["stage"] for r in rows)), ["downloading", "verifying", "installing"])
+            self.assertEqual({r["bytes_total"] for r in rows}, {size})
+            self.assertEqual((rows[0]["bytes_done"], rows[-1]["bytes_done"]), (initial, size))
+            self.assertTrue(all(r["bytes_done"] == size for r in rows if r["stage"] != "downloading"))
+            if component == "engine":
+                self.assertTrue(any(initial < r["bytes_done"] < size for r in rows))
+        self.assertEqual(snapshots[-1]["component"], "control")
 
     def test_an_untrusted_or_forbidden_update_is_exit_5_and_fetches_nothing(self):
         self.install_current()

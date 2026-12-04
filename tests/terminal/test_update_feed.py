@@ -143,11 +143,19 @@ class FeedChecks(unittest.TestCase):
             self.load(*signed(document(channel="beta"), self.key), channel="stable")
 
     def test_malformed_entries_are_errors_not_defaults(self):
-        for change in ({"sha256": "nothex"}, {"size": 0}, {"format": "rar"}, {"platform": "plan9"}, {"backend": "tpu"},
+        for change in ({"sha256": "nothex"}, {"size": 0},
                        {"version": "latest"}, {"archs": []}, {"manifest_sha256": None}, {"size": True}):
             with self.subTest(change=change):
                 with self.assertRaises(feedmod.FeedError):
                     self.load(*signed(document(engine={"packages": [entry(**change)]}), self.key))
+
+    def test_unrecognized_package_types_are_skipped_while_known_packages_remain(self):
+        for change in ({"format": "rar"}, {"platform": "plan9"}, {"backend": "tpu"}):
+            with self.subTest(change=change):
+                packages = [entry(**change), entry(version="0.1.47")]
+                feed = self.load(*signed(document(engine={"packages": packages}), self.key))
+                self.assertEqual(["0.1.47"], [p.version for p in feed.engine])
+                self.assertTrue(feed.skipped)
         with self.assertRaisesRegex(feedmod.FeedError, "twice"):
             self.load(*signed(document(engine={"packages": [entry(), entry()]}), self.key))
         with self.assertRaises(feedmod.FeedError):
