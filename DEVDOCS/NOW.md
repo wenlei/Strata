@@ -35,25 +35,32 @@
 **原有工作**：`feat/strata-settings-embed` 分支上，Settings 页面（API 与 cron）收尾。
 对应 `tracks.json` 的 `g-settings-now` 节点。
 
-**现在**：
-- 最近提交集中在 App Settings：API/cron 页、重启不阻塞、目录引用、插件/权限、工作区图片、agent session 删除。
-- 工作区原有 152 条未提交状态：71 个已跟踪文件修改，另有大量未跟踪文件；范围横跨
-  `apps/host`、`serve/web`、`strata_cli`、`strata_control`、`tools`。本次另新增 `DEVDOCS/` 与 `Makefile`。
-- 工作区同时出现 shadcn/Radix/Tailwind 组件层（`apps/host/src/components/ui/`、`globals.css`、
-  `serve/web/shadcn.css`）以及一批未跟踪的 Control 模块（`drafting*`、`dsv41*`、`intel_spec` 等）。
-- 版本号处于不一致状态（`terms.md`）：`PRODUCT_VERSION = 0.2.9`，App/README 写 0.2.1。
+**现在（2026-12-04）**：
+- 工作区已按 `[TUI]`、`[GUI]`、`[Docs]` 三个提交同步到 `wenlei/feat/strata-settings-embed`
+  （`18f96258`）。随后补上 `tools/strata_mcp.py` 缺失的 `multi_family()` 与 `dsv41_plan()`
+  （`306cec97`）：此前 `strata launch` 的上下文页对所有模型都会抛 `AttributeError`。
+- 根目录只剩两个未跟踪文件：`VERSION`（0.1.55，仓库内无引用）与 `package.json`（`npm init` 生成，
+  版本 1.0.0）。均按本地临时产物处理，未提交。
+- 版本号仍不一致（`terms.md`）：`PRODUCT_VERSION = 0.2.9`，App/README 写 0.2.1。
+
+**验证（本机实际结果）**：
+- `apps/host` 类型检查通过；设置页 Python 72 项、引擎刷新 8 项、账号/凭据/连接器及网页公式/回合
+  Node 测试通过；`serve` 的 MCP 目录与 sidecar 恢复测试通过。
+- `tests/terminal` 全量：995 通过、160 失败、56 跳过、29 错误（46:28）。失败集中在 TUI 文案与选卡
+  预期（本次行为变更后测试未更新）和本机 8080 正在运行的实例；修 `multi_family()` 后
+  `test_launch.py` 96 通过/4 失败，`test_launch_tui.py` 60 通过/5 失败。
+- 未做真实模型/GPU 验收；不能用历史记录代替。
 
 **下一步（只承诺 1–2 步）**：
-1. 确认 Settings 的最终范围（是否包含 API/cron 写操作、shadcn 是否成为唯一 UI 基础）。
-2. 在不动其他工作区文件的前提下，跑 `npm --prefix apps/host test` 和 `npm --prefix apps/host run typecheck`，
-   记录真实结果；再按目录分组审查未提交改动。
+1. 逐项确认 TUI 新行为（两张卡默认、`strata models move` 文案、`reserveTokens` 计算）是否保留；
+   保留则更新对应测试，不保留则回退行为。
+2. 确认 Settings 的最终范围（是否包含 API/cron 写操作、shadcn 是否成为唯一 UI 基础）。
 
 **阻塞 / 待确认**：
 - Settings 范围与 shadcn 迁移目标：需要用户确认（ADR-006）。
-- 未跟踪的 `drafting*` / `dsv41*` / `intel_spec` 等模块是否属于本次工作，还是其他工作流：需要用户确认。
-- 当前机器上未运行 Terminal 测试和真实模型/GPU 验收；不能用历史记录代替。
+- 上述 9 项 launch/TUI 测试失败属于新预期还是回归：需要用户确认。
 
-**最近提交**：`d61e2937` API 与 cron 设置页 · `8588cefb` 重启不阻塞 · `0a91520c` 目录引用 ·
-`722a63c4` 插件/权限 · `78a1cb51` 工作区图片 · `e4ad76b0` 合并上游 main。
+**最近提交**：`306cec97` 补回 multi_family/dsv41_plan · `18f96258` DEVDOCS 与项目脚手架 ·
+`1589c5a6` Settings/网页/MCP 目录 · `9ba29b3d` drafting 与 DSV4.1 模块 · `8ddd4efb` sidecar 恢复。
 
 > 全貌见 `DEVDOCS/tracks.json`（`make dash` 生成看板 / `make view` 实时图）。

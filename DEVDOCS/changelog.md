@@ -1,5 +1,11 @@
 # 变更日志
 
+## 2026-12-04 — 同步工作区，补回 launch 的缺失方法
+
+工作区按 TUI、GUI、Docs 三个提交推送到 `wenlei/feat/strata-settings-embed`（`18f96258`）。随后发现 `strata launch` 的上下文、选卡和摘要路径调用 `Strata.multi_family()` 与 `Strata.dsv41_plan()`，但两个方法从未实现，所有模型在上下文页都会 `AttributeError`。现从 setup.py 的 `MULTI_FILE_FAMILIES` 读取多文件家族（旧 setup.py 以 `deepseek41` 兜底），并把 DeepSeek 的放置计算交给 `strata_control/dsv41_fit.plan()`（`306cec97`）。
+
+本机验证：`apps/host` 类型检查通过；设置页 72 项、引擎刷新 8 项、账号/凭据/连接器与网页公式/回合 Node 测试通过。`tests/terminal` 全量 995 通过、160 失败、56 跳过、29 错误；修方法后 `test_launch.py` 96 通过/4 失败、`test_launch_tui.py` 60 通过/5 失败，剩余为本机 8080 实例与待确认的 TUI 新预期。
+
 ## 2026-11-30 — 8080 聊天支持 HTML 文档卡片和 CSV 下载
 
 刷新历史会话即可预览账单和下载 CSV。网页使用已有附件接口及浏览器保存的鉴权设置。HTML 预览在隔离的框架内运行。[原会话核对](bugs.md#web-invoice-artifact)
