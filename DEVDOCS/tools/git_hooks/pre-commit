@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# devdocs pre-commit (optional trigger — runs for ANY tool or human that commits).
+# When DEVDOCS/tracks.json is present, regenerate the static graph + dashboard and stage them.
+# Prefers vendored scripts (DEVDOCS/tools) so it works without the Claude skill installed.
+# Best-effort: never blocks the commit. Remove this hook to disable.
+set -u
+ROOT="$(git rev-parse --show-toplevel)"
+DD="$ROOT/DEVDOCS"
+[ -f "$DD/tracks.json" ] || exit 0
+
+if [ -d "$DD/tools" ]; then SK="$DD/tools"; else SK="$HOME/.claude/skills/devdocs/scripts"; fi
+[ -f "$SK/gen_gitgraph.py" ] || { echo "? devdocs: render scripts not found, skipping"; exit 0; }
+
+PYTHON="$(command -v python3 || command -v python || true)"
+[ -n "$PYTHON" ] || { echo "? devdocs: python not found, skipping"; exit 0; }
+
+"$PYTHON" -X utf8 "$SK/gen_gitgraph.py" "$DD/tracks.json" -o "$DD/tracks.html" >/dev/null 2>&1 \
+  && git add "$DD/tracks.html" 2>/dev/null || true
+"$PYTHON" -X utf8 "$SK/gen_dashboard.py" "$DD" -o "$DD/index.html" >/dev/null 2>&1 \
+  && git add "$DD/index.html" 2>/dev/null || true
+
+# soft nudge: bind the commit to a chain node
+MSG="$ROOT/.git/COMMIT_EDITMSG"
+if [ -f "$MSG" ] && ! grep -q "\[node:" "$MSG" 2>/dev/null; then
+  echo "ⓘ devdocs: tip — reference a task node in the message, e.g. [node:n3]"
+fi
+echo "✓ devdocs: DEVDOCS/tracks.html + index.html regenerated"
+exit 0

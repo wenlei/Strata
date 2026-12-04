@@ -2,15 +2,65 @@
   "title": "Strata",
   "tracks": {
     "gui": "App / GUI",
-    "engine": "Engine / Server"
+    "term": "Terminal / Control",
+    "engine": "Engine / Server",
+    "docs": "Docs / Release"
   },
   "milestones": {
-    "M1": {
-      "name": "0.2.x 当前版本",
-      "color": "#7a86a6"
-    }
+    "M1": { "name": "0.2.x 当前版本", "color": "#7a86a6" },
+    "M2": { "name": "下一版本", "color": "#c9a227" },
+    "M3": { "name": "长期 / 待确认", "color": "#9b8bb4" }
   },
   "nodes": [
+    {"id": "web-invoice-artifact-20261130", "track": "gui", "milestone": "M1", "title": "8080 聊天打开账单文档、下载 CSV", "status": "done", "deps": [], "note": "ego 核对原会话、下载原件、路径前缀及窄屏，31 项回归通过。"},
+    {"id": "agent-home-math-20261129", "track": "gui", "milestone": "M1", "title": "网页聊天显示 LaTeX 公式", "status": "done", "deps": [], "note": "8080 静态页面接入与桌面 App 同版本的 KaTeX。已在两个日常入口刷新原会话验收。"},
+    {"id": "gui-settings-mcp-discovery-20261128", "track": "gui", "milestone": "M1", "title": "MCP 配置行显示 Agent 工具发现与启用数", "status": "done", "deps": [], "note": "工作树已实现，设置页 21 项前端回归通过。"},
+    {"id": "wiki-chat-link-20261128", "track": "gui", "milestone": "M1", "title": "从 Wiki 定位到原会话与消息", "status": "done", "deps": [], "note": "8080 网页复用鉴权会话详情，支持虚拟域名和 /agent/，可在设置输入凭据后继续打开。"},
+    {
+      "id": "gui-settings-errors-20261128",
+      "track": "gui",
+      "milestone": "M1",
+      "title": "修复 8090 的路径别名、时间窗切换和错误导出",
+      "status": "done",
+      "deps": [],
+      "note": "已于 21:21 单独部署到日常 8090，路径别名、短域名与直连均通过，日常错误页已验证乱序、503 和恢复导出。"
+    },
+    {
+      "id": "engine-web-chat-complete-turn-20261127",
+      "track": "engine",
+      "milestone": "M1",
+      "title": "网页 Chat 区分完整问答与部分历史",
+      "status": "done",
+      "deps": ["g-engine-progress-chat-mode-20261126"],
+      "note": "工作树完成网页、引擎结束信号及配套 Agent 的原子导入。旧回合、取消、截断和无公开答复的回合不进收录队列。隔离回归通过，尚未部署。"
+    },
+    {
+      "id": "g-settings-memory-condense-pages-20261127",
+      "track": "gui",
+      "milestone": "M1",
+      "title": "8090 分页精简与旧长正文分类",
+      "status": "done",
+      "deps": ["g-settings-memory-groups-20261127"],
+      "note": "8090 已上线。旧 sidecar 的 65 条全局长期记忆六页读完，临时库验证本机模型拆分、批量应用、冲突和重放。支持原生游标的 sidecar 仍走原接口。"
+    },
+    {
+      "id": "g-settings-memory-groups-20261127",
+      "track": "gui",
+      "milestone": "M1",
+      "title": "8090 全局记忆分组",
+      "status": "done",
+      "deps": ["g-settings-memory-20261126"],
+      "note": "日常 8090 已上线，7 个分类、文本搜索和清除筛选已逐项比对；65 条全局记忆与 23 条会话记忆分别展示。"
+    },
+    {
+      "id": "g-account-open-mcp-20261126",
+      "track": "gui",
+      "milestone": "M1",
+      "title": "从账号 MCP 打开已配置的服务",
+      "status": "done",
+      "deps": ["g-settings-accounts-20261126"],
+      "note": "16 项账号后端隔离测试通过。专属 MCP 按服务名调用成功，本机 Edge 以对应资料打开盒马；密码和短信由用户在站点完成。"
+    },
     {
       "id": "engine-agent-idle-recovery-20261126",
       "track": "engine",
@@ -20,12 +70,190 @@
       "note": "隔离子进程验证本机恢复路径。待在手机自然静默窗口取得对应客户端和服务端时间。"
     },
     {
+      "id": "g-ui-foundation",
+      "track": "gui",
+      "milestone": "M1",
+      "title": "Settings 基础：插件/权限、目录引用、重启不阻塞",
+      "status": "done",
+      "note": "722a63c4 · 0a91520c · 8588cefb",
+      "subtasks": [
+        { "title": "插件与权限页", "status": "done" },
+        { "title": "目录引用", "status": "done" },
+        { "title": "Settings 重启不阻塞", "status": "done" }
+      ]
+    },
+    {
+      "id": "g-settings-accounts-20261126",
+      "track": "gui",
+      "milestone": "M1",
+      "title": "8090 服务账号与设置页故障修复",
+      "status": "done",
+      "deps": ["g-ui-foundation"],
+      "note": "独立 profile 或 Secrets MCP 凭据由用户按服务选择。临时站点验证登录会话隔离与账号操作，Windows 引擎、插件和调度表单有独立复现。"
+    },
+    {
+      "id": "g-engine-progress-chat-mode-20261126",
+      "track": "gui",
+      "milestone": "M1",
+      "title": "8090 引擎更新进度与 8080 Chat/Agent 选择",
+      "status": "done",
+      "deps": ["g-settings-accounts-20261126"],
+      "note": "设置页按下载字节显示进度并可跨标签恢复。聊天输入框按当前图片与 Agent 可用性显示实际路由。两处已在隔离 Chrome 回归。"
+    },
+    {
+      "id": "engine-http-mcp-catalog-20261126",
+      "track": "engine",
+      "milestone": "M1",
+      "title": "8080 原生 Chat 刷新 HTTP MCP 工具目录",
+      "status": "done",
+      "note": "新增与删除的工具在完整刷新后同步到 /mcp 和推理请求。已通过隔离回归。"
+    },
+    {
       "id": "g-settings-memory-20261126",
       "track": "gui",
       "milestone": "M1",
       "title": "8090 记忆整理预览、分类索引与批量重试",
       "status": "done",
+      "deps": ["g-engine-progress-chat-mode-20261126"],
       "note": "Agent BUG-059～062 已在两仓临时 HTTP 服务和 SQLite 联测。设置页 67 项、账号与引擎设置 18 项和表单 9 项通过。"
+    },
+    {
+      "id": "g-settings-now",
+      "track": "gui",
+      "milestone": "M1",
+      "title": "Settings：API 与 cron 页面收尾",
+      "status": "now",
+      "deps": ["g-ui-foundation"],
+      "note": "d61e2937 已提交；范围与写权限需确认",
+      "subtasks": [
+        { "title": "API 设置页", "status": "done" },
+        { "title": "cron 设置页", "status": "done" },
+        { "title": "路由/权限测试", "status": "todo" },
+        { "title": "最终范围确认", "status": "todo" }
+      ]
+    },
+    {
+      "id": "g-ui-layer",
+      "track": "gui",
+      "milestone": "M2",
+      "title": "UI 组件层：shadcn/Radix/Tailwind 是否统一",
+      "status": "todo",
+      "deps": ["g-settings-now"],
+      "note": "工作区已有 ui/、globals.css、shadcn.css；与 legacy ui.tsx 并存",
+      "subtasks": [
+        { "title": "对比旧组件与新组件", "status": "todo" },
+        { "title": "确认迁移范围", "status": "todo" },
+        { "title": "跑视觉/对比度/动效检查", "status": "todo" }
+      ]
+    },
+    {
+      "id": "t-control-release",
+      "track": "term",
+      "milestone": "M1",
+      "title": "Control 0.1.46.3 与下载/launch 修复",
+      "status": "done",
+      "note": "9de04cd4 · 63214a56 · 86620837 · dcbaa992 · 176e11a5",
+      "subtasks": [
+        { "title": "ranged 下载逐段校验", "status": "done" },
+        { "title": "AMD 未知 gfx 选择", "status": "done" },
+        { "title": "launch plan 不再虚报下载", "status": "done" },
+        { "title": "复用调优结果", "status": "done" }
+      ]
+    },
+    {
+      "id": "t-worktree-triage",
+      "track": "term",
+      "milestone": "M2",
+      "title": "Terminal/Control 工作区分组审查",
+      "status": "todo",
+      "deps": ["t-control-release"],
+      "note": "71 个已跟踪文件修改，涉及 launch/control/serve-web",
+      "subtasks": [
+        { "title": "按目录分类", "status": "todo" },
+        { "title": "逐组跑相关测试", "status": "todo" },
+        { "title": "提交或丢弃", "status": "todo" }
+      ]
+    },
+    {
+      "id": "t-new-modules",
+      "track": "term",
+      "milestone": "M3",
+      "title": "未跟踪模块确认：drafting / dsv41 / intel_spec",
+      "status": "todo",
+      "deps": ["t-worktree-triage"],
+      "note": "未跟踪文件；是否属于本次工作需用户确认",
+      "subtasks": [
+        { "title": "确认来源与用途", "status": "todo" },
+        { "title": "补测试或移出工作区", "status": "todo" }
+      ]
+    },
+    {
+      "id": "e-engine-0146",
+      "track": "engine",
+      "milestone": "M1",
+      "title": "引擎 0.1.46.x 与现有测试基线",
+      "status": "done",
+      "note": "CMake 0.1.46.3；Terminal/Server 测试基线见 docs/",
+      "subtasks": [
+        { "title": "引擎包 manifest schema 2", "status": "done" },
+        { "title": "serve 测试基线", "status": "done" }
+      ]
+    },
+    {
+      "id": "e-metal-moe",
+      "track": "engine",
+      "milestone": "M2",
+      "title": "Metal moe_mm_parity 修复",
+      "status": "blocked",
+      "deps": ["e-engine-0146"],
+      "blocker": "缺少 mm_gu_42_16_64_16_2 实例化；当前分支未复核",
+      "note": "历史记录见 docs/work/IMPLEMENTATION_STATUS.md §3.1",
+      "subtasks": [
+        { "title": "在当前分支复现", "status": "todo" },
+        { "title": "补 kernel 实例化", "status": "todo" },
+        { "title": "重跑全部 parity suite", "status": "todo" }
+      ]
+    },
+    {
+      "id": "d-devdocs-init",
+      "track": "docs",
+      "milestone": "M1",
+      "title": "初始化 DEVDOCS 与看板",
+      "status": "done",
+      "note": "2026-11-05：入口/NOW/tracks/背景/架构/部署/ADR/术语/日志/todo/bugs/risks",
+      "subtasks": [
+        { "title": "九件套与 tracks.json", "status": "done" },
+        { "title": "vendor 渲染脚本", "status": "done" },
+        { "title": "AGENTS.md 指针", "status": "done" }
+      ]
+    },
+    {
+      "id": "d-version-sync",
+      "track": "docs",
+      "milestone": "M2",
+      "title": "统一版本轴与发布说明",
+      "status": "todo",
+      "deps": ["d-devdocs-init"],
+      "note": "PRODUCT_VERSION 0.2.9 / App 0.2.1 / VERSION 0.1.55 / CMake 0.1.46.3",
+      "subtasks": [
+        { "title": "确认发布轴", "status": "todo" },
+        { "title": "更新 README 与 packaging", "status": "todo" },
+        { "title": "写 release notes", "status": "todo" }
+      ]
+    },
+    {
+      "id": "d-docs-triage",
+      "track": "docs",
+      "milestone": "M3",
+      "title": "历史文档归档与索引",
+      "status": "todo",
+      "deps": ["d-devdocs-init"],
+      "note": "docs/work/* 与历史 handoff 只作证据，避免被当当前状态",
+      "subtasks": [
+        { "title": "标注 historical", "status": "done" },
+        { "title": "必要时迁入 archive/", "status": "todo" },
+        { "title": "在 docs/ 加索引", "status": "todo" }
+      ]
     },
     {
       "id": "g-settings-memory-deploy-20261126",

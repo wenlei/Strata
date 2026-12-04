@@ -62,6 +62,9 @@ Terminal cannot run. Strata's MCP server ([docs/MCP_SERVER.md](docs/MCP_SERVER.m
   `python tools/test_setup_<name>.py` (for example `tools/test_setup_amd.py`, `tools/test_setup_choices.py`).
 - Keep the docs' style: plain words, short sentences, written for non-technical users first. Give measured numbers
   with what they were measured on. Make no claim without a measurement.
+- Developer notes and progress live in **[DEVDOCS/DEVDOC.md](DEVDOCS/DEVDOC.md)**: read `DEVDOCS/NOW.md` first,
+  then `DEVDOCS/tracks.json`. When a change affects behavior, defaults, architecture, deployment, decisions or
+  progress, update the affected DEVDOCS file in the same commit.
 
 ## Contributing a change or report
 

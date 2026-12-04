@@ -1,0 +1,697 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><title>Strata — 项目看板</title>
+<style>
+:root{--bg:#f4f2ec;--surface:#fffdf9;--line:#e6e2d8;--ink:#23211c;--muted:#8d877b;
+ --accent:#345a86;--accent-soft:#eaf0f8;--radius:9px;
+ --serif:Georgia,'Songti SC','Noto Serif CJK SC',serif;--sans:-apple-system,'Segoe UI','PingFang SC',sans-serif;--mono:ui-monospace,SFMono-Regular,monospace}
+*{box-sizing:border-box} html,body{margin:0;height:100%}
+body{font-family:var(--sans);color:var(--ink);background:var(--bg);display:flex;flex-direction:column;font-size:15px;line-height:1.62}
+header.top{padding:.75rem 1.5rem;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:.9rem}
+header.top .logo{font-family:var(--serif);font-size:1.18rem;font-weight:700;cursor:pointer}
+header.top .sub{color:var(--muted);font-size:.82rem}
+#body{flex:1;display:flex;min-height:0}
+nav{flex:0 0 236px;background:var(--surface);border-right:1px solid var(--line);overflow:auto;padding:16px 14px}
+nav h5{margin:1.15rem .55rem .35rem;font-size:.69rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+nav a{display:block;padding:.32rem .6rem;border-radius:6px;color:#4c473f;text-decoration:none;border-left:2px solid transparent;font-size:.9rem;cursor:pointer}
+nav a:hover{background:#efece4}
+nav a.active{background:var(--accent-soft);border-left-color:var(--accent);color:var(--accent);font-weight:600}
+main{flex:1;overflow:auto}
+.view{display:none}.view.show{display:block}
+.wrap{max-width:900px;margin:0 auto;padding:30px 38px 90px}
+.hero h1{font-family:var(--serif);font-size:2rem;margin:.2rem 0 .15rem}
+.hero .lead{color:var(--muted);font-size:1rem;margin:.1rem 0 1.3rem}
+.stats{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:26px}
+.stat{flex:1;min-width:118px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:.85rem 1.05rem}
+.stat .n{font-family:var(--serif);font-size:1.7rem;font-weight:700;line-height:1}
+.stat .l{color:var(--muted);font-size:.77rem;margin-top:.35rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:11px;overflow:hidden;margin-bottom:34px;box-shadow:0 1px 2px rgba(40,35,25,.04)}
+.panel>.head{padding:.65rem 1.1rem;border-bottom:1px solid var(--line);font-weight:600;display:flex;align-items:center;gap:.5rem;font-size:.95rem}
+button.more{background:none;border:none;cursor:pointer;font:inherit;color:var(--accent);margin-left:auto;font-size:.82rem;font-weight:500}
+.graphbox{display:flex;height:58vh;background:#faf9f5;position:relative}
+.graphbox.full{position:fixed;inset:0;height:100vh;z-index:60;border-radius:0}
+.zoomclose{display:none;position:absolute;top:10px;right:12px;z-index:61;background:#23211c;color:#fff;border:none;border-radius:7px;padding:.35rem .7rem;cursor:pointer;font-size:.82rem}
+.graphbox.full .zoomclose{display:block}
+.graphbox #wrap{flex:1;overflow:auto;position:relative;min-width:0}
+.graphbox aside#legend{flex:0 0 198px;background:var(--surface);border-right:1px solid var(--line);padding:12px 14px;overflow:auto}
+aside#legend h4{margin:.1rem 0 .55rem;font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.lg{display:flex;align-items:center;gap:.5rem;padding:.3rem 0;font-size:.85rem}
+.lg .sw{width:12px;height:12px;border-radius:3px;flex:0 0 auto} .lg .nm{flex:1}
+.lg .pg{font-size:.75rem;color:#8a857b;font-family:var(--mono)}
+h2.sec{font-family:var(--serif);font-size:1.55rem;margin:.4rem 0 .8rem;padding-bottom:.35rem;border-bottom:1px solid var(--line)}
+main h3,main h4{font-family:var(--serif)} main h3{font-size:1.16rem;margin:1.5rem 0 .4rem} main h4{font-size:1rem;margin:1.1rem 0 .3rem}
+main p{margin:.55rem 0} main ul,main ol{margin:.5rem 0;padding-left:1.4rem} main li{margin:.2rem 0}
+.cite{margin-left:.45rem;color:#cdc8bd;cursor:pointer;font-weight:400;text-decoration:none;opacity:0;transition:opacity .15s}
+h2:hover .cite,h3:hover .cite,h4:hover .cite,.head:hover .cite{opacity:1}
+.cite:hover{color:var(--accent)}
+.ref{color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:0 .32rem;font-size:.92em}
+main code{background:#efece3;border-radius:4px;padding:.06rem .34rem;font-family:var(--mono);font-size:.88em}
+main pre{background:#2b2823;color:#ece8df;border-radius:9px;padding:.85rem 1.1rem;overflow:auto;font-size:.86rem;line-height:1.5}
+main pre code{background:none;color:inherit;padding:0}
+main pre.mermaid{background:#faf9f5;color:inherit;border:1px solid var(--line);text-align:center;padding:1rem}
+main table{border-collapse:collapse;width:100%;font-size:.89rem;margin:.7rem 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+main th,main td{border-bottom:1px solid var(--line);padding:.4rem .7rem;text-align:left}
+main th{background:#f1eee6;font-weight:600} main tr:last-child td{border-bottom:none}
+main tbody tr:nth-child(even){background:#faf8f3}
+main blockquote{border-left:3px solid var(--accent);margin:.7rem 0;padding:.3rem .95rem;color:#5a5448;background:var(--accent-soft);border-radius:0 6px 6px 0}
+main hr{border:none;border-top:1px solid var(--line);margin:1.6rem 0}
+#menu{position:absolute;display:none;min-width:236px;max-width:340px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(40,35,25,.18);padding:.7rem .85rem;font-size:.86rem;z-index:70;cursor:default}
+#menu .bar{margin:-.7rem -.85rem .5rem;padding:.35rem .85rem;background:#f3f0e8;border-bottom:1px solid var(--line);border-radius:10px 10px 0 0;cursor:move;font-size:.74rem;color:var(--muted);user-select:none}
+#menu h3{margin:.1rem 0 .3rem;font-size:.98rem;font-family:var(--serif)} #menu .x{float:right;cursor:pointer;color:var(--muted)}
+#menu .chip{display:inline-block;padding:.05rem .5rem;border-radius:10px;font-size:.72rem;margin-right:.3rem;border:1px solid rgba(0,0,0,.08)}
+#menu .muted{color:#7b766b;font-size:.79rem} #menu ul{list-style:none;padding:0;margin:.35rem 0}
+#menu li{margin:.2rem 0;padding-left:1.2rem;text-indent:-1.2rem}
+.st-done::before{content:"✓ ";color:#2e9e54} .st-now::before{content:"▶ ";color:#d99700}
+.st-todo::before{content:"○ ";color:#9aa4b2} .st-blocked::before{content:"⛔ "}
+.lk{color:var(--accent)} text{user-select:none}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#23211c;color:#fff;padding:.5rem 1.1rem;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;font-size:.85rem}
+#toast.on{opacity:.96}
+</style></head><body>
+<header class="top"><span class="logo" onclick="location.hash='overview'">Strata</span><span class="sub">项目看板 · 概览 + 文档</span></header>
+<div id="body">
+  <nav><a href="#overview" data-v="overview">🏠 概览</a><h5>文档</h5><a href="#overview" data-v="overview">background(见概览)</a><a href="#doc-devdoc" data-v="doc-devdoc">DEVDOC</a><a href="#doc-architecture" data-v="doc-architecture">architecture</a><a href="#doc-deploy" data-v="doc-deploy">deploy</a><a href="#doc-decisions" data-v="doc-decisions">decisions</a><a href="#doc-terms" data-v="doc-terms">terms</a><a href="#doc-now" data-v="doc-now">NOW</a><a href="#doc-todo" data-v="doc-todo">todo</a><a href="#doc-changelog" data-v="doc-changelog">changelog</a><a href="#doc-bugs" data-v="doc-bugs">bugs</a><a href="#doc-risks" data-v="doc-risks">risks</a></nav>
+  <main>
+    <div id="view-overview" class="view"><div class="wrap">
+      <div class="hero"><h1>Strata</h1><p class="lead">项目背景 + 进度概览</p></div>
+      <div class="stats"><div class="stat"><div class="n">4</div><div class="l">工作流</div></div><div class="stat"><div class="n">18/26</div><div class="l">节点完成</div></div><div class="stat"><div class="n">2</div><div class="l">进行中</div></div><div class="stat"><div class="n">3</div><div class="l">里程碑</div></div></div>
+      <div class="panel">
+        <div class="head">📈 任务进度图<button class="more" onclick="zoomGraph()">放大 ⤢</button></div>
+        <div class="graphbox"><button class="zoomclose" onclick="zoomGraph()">✕ 退出全屏 (Esc)</button><aside id="legend"></aside><div id="wrap"><svg id="svg"></svg><div id="menu"></div></div></div>
+      </div>
+      <section id="doc-background"><h2 class="sec">项目背景<a class="cite" onclick="cite('doc-background')">¶</a></h2><h2 id="doc-background-背景--为什么做-strata">背景 — 为什么做 Strata<a class="cite" onclick="cite('doc-background-背景--为什么做-strata')" title="复制引用">¶</a></h2>
+<h3 id="doc-background-问题陈述">问题陈述<a class="cite" onclick="cite('doc-background-问题陈述')" title="复制引用">¶</a></h3>
+<p>Qwen3.8-Flash-Next 是 125B 参数的 MoE 模型，通常需要服务器才能运行。普通游戏 PC 的显存放不下整个模型， 但 RAM + VRAM 合起来通常够用。Strata 把专家权重放在系统 RAM、把热路径留在 GPU，让一台 32 GB 起步的 Windows / Linux / Mac 电脑也能本地聊天、写代码、看图和使用工具。</p>
+<p>来源：<code>README.md</code>（产品说明）、<code>docs/DETAILS.md</code>（引擎原理与实测数字）、<code>docs/SAFETY.md</code>（隐私边界）。</p>
+<h3 id="doc-background-目标用户">目标用户<a class="cite" onclick="cite('doc-background-目标用户')" title="复制引用">¶</a></h3>
+<table><tr><th>用户</th><th>入口</th><th>需要什么</th></tr><tr><td>不想开终端的人</td><td>Strata App（<code>apps/desktop</code> + <code>apps/host</code>）</td><td>安装包、选模型、聊天、设置</td></tr><tr><td>脚本 / 服务器 / AI agent</td><td>Terminal（<code>strata.py</code>、<code>strata_cli/</code>、<code>strata_control/</code>）</td><td><code>strata launch</code>、OpenAI/Anthropic 兼容 API</td></tr><tr><td>现有编码工具</td><td>API / <code>strata connect</code></td><td>Claude Code、Codex CLI、OpenCode 等直接连本地端口</td></tr></table>
+<h3 id="doc-background-核心功能">核心功能<a class="cite" onclick="cite('doc-background-核心功能')" title="复制引用">¶</a></h3>
+<ul><li>本地推理：一个模型家族，多种量化尺寸（Q2_0、IQ2_XS、IQ3_XXS、IQ3_S、Coder、Gyro、NVFP4 等）。</li><li>兼容接口：OpenAI Chat Completions、OpenAI Responses、Anthropic Messages；MCP 工具。</li><li>看图：默认开启；CPU/GPU 由 <code>strata_control/vision_reader.py</code> 统一决定。</li><li>App 与 Terminal 共用同一套安装、profile、runtime、telemetry 和引擎，不各带一份引擎。</li><li>多 GPU：同品牌 2–3 张卡可共享模型；不跨 NVIDIA/AMD 拆分。</li><li>本地优先：无账号、无遥测；联网只发生在用户发起的下载、更新、web 搜索/网页、外部模型服务或隧道。</li></ul>
+<h3 id="doc-background-约束">约束<a class="cite" onclick="cite('doc-background-约束')" title="复制引用">¶</a></h3>
+<ul><li>平台：Windows 10/11、Linux、Apple Silicon macOS 15+；NVIDIA RTX 20–50、AMD RX 6000+ / RDNA3/4、</li></ul>
+<p>  Intel Arc（实验性）、Ryzen AI Max。</p>
+<ul><li>内存：官方最低 32 GB（RAM + VRAM 合计）；更大模型需要 64 GB 或更多。</li><li>磁盘：首次安装约 80 GB 可用空间（模型 40–70 GB，另有辅助文件）。</li><li>许可证：MIT；不分发模型权重，模型按各自许可证下载。</li><li>可验证性：性能数字必须带测量环境；缺失的遥测值必须是 <code>unavailable</code>，不能填 0 或猜测。</li></ul>
+<h3 id="doc-background-成功标准">成功标准<a class="cite" onclick="cite('doc-background-成功标准')" title="复制引用">¶</a></h3>
+<p>已写入产品文档、可直接验证的部分：</p>
+<ol><li><code>strata launch --model q2_0 --yes --no-tui</code> 能在支持的机器上完成下载、校验、启动并返回可用地址。</li><li>App 安装包在目标平台可安装、启动、加载模型；打包构建没有 demo 成功路径。</li><li>OpenAI / Anthropic / Responses 三种接口通过各自的契约测试；<code>strata connect &lt;app&gt; --check</code> 能发一次</li></ol>
+<p>   prompt 和一次 tool call。</p>
+<ol><li>同一台机器上 App、Terminal、Monitor 看到同一个实例、同一份 profile 和同一份遥测。</li><li>文档中的速度数字都能追溯到 <code>bench/results/</code> 或 <code>docs/DETAILS.md</code> 记录的环境。</li></ol>
+<p><strong>仍需用户确认</strong>：商业/社区层面的成功标准（例如下载量、留存、支持平台优先级）在现有文档中没有定义， 不替用户编造；确认后补进本节。</p>
+<h3 id="doc-background-out-of-scope明确不做">Out of Scope（明确不做）<a class="cite" onclick="cite('doc-background-out-of-scope明确不做')" title="复制引用">¶</a></h3>
+<ul><li>不做云端账号、云同步、遥测或崩溃上报（<code>docs/SAFETY.md</code>）。</li><li>不做通用模型托管：引擎按一个模型家族的几何形状编译，其他形状在加载时拒绝</li></ul>
+<p>  （<code>include/strata/core/geometry.hpp</code>）。</p>
+<ul><li>不把模型拆分到不同品牌的显卡上（<code>README.md</code>）。</li><li>不支持 macOS x86_64；Windows SYCL 是明确的 gated 项，没有原生路径（<code>packaging/README.md</code>）。</li><li>不在 Monitor 里合成 YASD 有、Strata 没有的指标（KV 量化、专家缓存占用等），缺失就显示不可用</li></ul>
+<p>  （<code>docs/TERMINAL_IMPLEMENTATION_STATUS.md</code>）。</p>
+<ul><li>不把 fixture 截图或脚本动画当作真实硬件/模型结果（<code>CONTRIBUTING.md</code>、<code>docs/work/IMPLEMENTATION_STATUS.md</code>）。</li></ul></section>
+    </div></div>
+    <div id="view-doc-devdoc" class="view"><div class="wrap"><h2 class="sec">DEVDOC<a class="cite" onclick="cite('doc-devdoc')">¶</a></h2><h2 id="doc-devdoc-strata--项目入口canonical">Strata — 项目入口（canonical）<a class="cite" onclick="cite('doc-devdoc-strata--项目入口canonical')" title="复制引用">¶</a></h2>
+<blockquote>本目录是<strong>开发者文档与进度的唯一事实源</strong>。仓库根目录的 <code>AGENTS.md</code> 是给 AI 工具读的协作规则，<br>用户文档仍在 <code>docs/</code>。两者分工：<code>docs/</code> 面向用户，<code>DEVDOCS/</code> 面向实现与进度。<br><br>先看：<code>DEVDOCS/index.html</code>（项目看板）或 <code>make dash</code>。</blockquote>
+<h3 id="doc-devdoc-这个项目是什么">这个项目是什么<a class="cite" onclick="cite('doc-devdoc-这个项目是什么')" title="复制引用">¶</a></h3>
+<p>Strata 在普通 PC 上本地运行 Qwen3.8-Flash-Next（125B MoE，含 Coder、Swift 1.5、Unsloth、Gyro、NVFP4 变体， 以及 Qwen3.6-35B-A3B）。它由四层组成：C++ 推理引擎、Python API 服务器、Terminal/Control 运维层、 以及 App（Tauri 外壳 + Node/React App Host）。目标用户是不想开终端的人（App）、脚本与 AI agent（Terminal）， 以及需要 OpenAI/Anthropic 兼容接口的现有工具。</p>
+<p>详见 <a href="background.md">background.md</a>、<a href="architecture.md">architecture.md</a> 和 <a href="../README.md">../README.md</a>。</p>
+<hr>
+<h3 id="doc-devdoc-开工协议每次进入项目">开工协议（每次进入项目）<a class="cite" onclick="cite('doc-devdoc-开工协议每次进入项目')" title="复制引用">¶</a></h3>
+<ol><li>读 <code>DEVDOCS/NOW.md</code>，确认当前游标、下一步和阻塞。</li><li>看 <code>DEVDOCS/tracks.json</code> 的任务链（<code>make dash</code> 生成图，<code>make view</code> 实时图）。</li><li>有疑问先问用户，并按 <code>AGENTS.md</code> / <code>CONTRIBUTING.md</code> 的约定执行。</li><li>有文档影响的提交，收尾时同步：<code>NOW.md</code>、<code>tracks.json</code>、<code>changelog.md</code>、<code>todo.md</code>、<code>architecture.md</code>、</li></ol>
+<p>   <code>decisions.md</code>、<code>deploy.md</code> 中受影响的部分。纯格式或机械重排不制造日志噪声。</p>
+<h3 id="doc-devdoc-协作规矩仓库硬约束">协作规矩（仓库硬约束）<a class="cite" onclick="cite('doc-devdoc-协作规矩仓库硬约束')" title="复制引用">¶</a></h3>
+<ol><li><strong>需求不清 → 停下问</strong>，不猜。</li><li><strong>路径不优 → 给替代方案 + trade-off</strong>，让用户确认。</li><li><strong>追根因，不打补丁</strong>；bug 记录区分「真相/误判」与「根因」。</li><li><strong>变更影响评估</strong>：改核心模块前说明影响哪些测试、文档、打包目标。</li><li><strong>决策留痕</strong>：写进 <code>decisions.md</code>；返工或推翻旧功能必须配 ADR。</li><li><strong>命名债显式化</strong>：代码名与实际含义不一致时，登记在 <code>terms.md</code>，不偷偷改名。</li><li><strong>schema 与读写代码同批上</strong>。</li><li><strong>事实自动、意图必问</strong>：代码/git 能证明的事实可自动总结；「为什么/假设/成功标准」只能问用户，绝不替用户编。</li><li><strong>有文档影响的提交要收尾</strong>：功能、行为、架构、部署、决策或进度变化，提交前同步受影响文档，并与代码同批提交。</li></ol>
+<h3 id="doc-devdoc-任务链">任务链<a class="cite" onclick="cite('doc-devdoc-任务链')" title="复制引用">¶</a></h3>
+<ul><li>刻度是<strong>游标</strong>：<code>NOW</code> = 现在，前方 = todo，分支 = 临时 fork，已完成 = 线上节点，返工 = 旧节点划灰 + 新节点 <code>supersedes</code>。</li><li>当前只承诺游标后的 1–2 步；里程碑之外整体重裁时再改计划。</li><li>计划变化：routine 记 <code>changelog.md</code> 的 <code>🔄</code>；结构性/返工写一条 ADR。</li></ul>
+<h3 id="doc-devdoc-文档地图">文档地图<a class="cite" onclick="cite('doc-devdoc-文档地图')" title="复制引用">¶</a></h3>
+<table><tr><th>文件</th><th>角色</th></tr><tr><td><code>NOW.md</code></td><td>当前游标（每次开工/收工覆盖重写）</td></tr><tr><td><code>tracks.json</code></td><td>多轨任务链机器源；渲染成 <code>index.html</code> / <code>tracks.html</code></td></tr><tr><td><code>background.md</code></td><td>为什么做：问题、用户、约束、成功标准、Out of Scope</td></tr><tr><td><code>architecture.md</code></td><td>是什么：组件职责表（含「不做什么」）+ 架构图</td></tr><tr><td><code>deploy.md</code></td><td>怎么安装/发布/回滚：拓扑、构建、更新、密钥位置、部署坑</td></tr><tr><td><code>decisions.md</code></td><td>ADR：背景、候选、决策、否决方案与影响</td></tr><tr><td><code>terms.md</code></td><td>术语表 + 代码标识符绑定 + 命名债</td></tr><tr><td><code>changelog.md</code></td><td>改了什么：完成 / 问题发现 / 待跟进</td></tr><tr><td><code>todo.md</code></td><td>接下来做什么：文档 / 开发 / 技术债</td></tr><tr><td><code>bugs.md</code></td><td>坏在哪：触发 → 真相/误判 → 根因 → 已做</td></tr><tr><td><code>risks.md</code></td><td>未来可能坏：假设、触发条件、影响、缓解</td></tr><tr><td><code>archive/</code></td><td>归档区：卷起的旧日志、已关 bug、过时 todo</td></tr><tr><td><code>tools/</code></td><td>可移植渲染/扫描脚本（<code>--vendor</code>）</td></tr></table>
+<h3 id="doc-devdoc-现有用户文档入口">现有用户文档入口<a class="cite" onclick="cite('doc-devdoc-现有用户文档入口')" title="复制引用">¶</a></h3>
+<ul><li><code>docs/DETAILS.md</code>：工作原理、API、全部设置、实测数字。</li><li><code>docs/TERMINAL.md</code>、<code>docs/TERMINAL_LAUNCH.md</code>：Terminal 命令与 <code>strata launch</code>。</li><li><code>docs/INSTALL.md</code>、<code>docs/MAC.md</code>、<code>docs/AMD_HIP.md</code>、<code>docs/MULTI_GPU.md</code>：平台安装。</li><li><code>packaging/README.md</code>、<code>packaging/UPDATES.md</code>：构建、打包、更新源。</li><li><code>CONTRIBUTING.md</code>、<code>AGENTS.md</code>：提交规范与 AI 协作规则。</li></ul></div></div>
+<div id="view-doc-architecture" class="view"><div class="wrap"><h2 class="sec">architecture<a class="cite" onclick="cite('doc-architecture')">¶</a></h2><h2 id="doc-architecture-架构--strata-是什么">架构 — Strata 是什么<a class="cite" onclick="cite('doc-architecture-架构--strata-是什么')" title="复制引用">¶</a></h2>
+<h3 id="doc-architecture-总览">总览<a class="cite" onclick="cite('doc-architecture-总览')" title="复制引用">¶</a></h3>
+<pre class="mermaid">flowchart TD
+  USER[用户] --&gt; APP[Strata App&lt;br/&gt;apps/desktop Tauri 外壳]
+  USER --&gt; TERM[Terminal&lt;br/&gt;strata.py + strata_cli]
+  AGENT[编码 agent / 脚本] --&gt; API[OpenAI / Anthropic / Responses API]
+
+  APP --&gt; HOST[App Host&lt;br/&gt;apps/host/server Node]
+  HOST --&gt; CTRL[strata_control&lt;br/&gt;profiles / runtime / components / tune]
+  TERM --&gt; CTRL
+  CTRL --&gt; SRV[serve/server.py&lt;br/&gt;API + 队列 + telemetry]
+  SRV --&gt; ENG[C++ 引擎&lt;br/&gt;src/ + include/]
+  ENG --&gt; KERN[CUDA / HIP / SYCL / Metal kernels]
+  SETUP[setup.py + packaging] --&gt; ENG
+  SETUP --&gt; CTRL
+  SRV --&gt; API
+  APP --&gt; API
+  TERM --&gt; API
+  SRV --&gt; TEL[/v1/telemetry /metrics]
+  TEL --&gt; MON[Monitor / App 监控页]</pre>
+<p>安装与更新是独立步骤：安装包携带引擎；模型由 <code>setup.py</code> / <code>strata launch</code> / App 下载并校验； 引擎、Terminal、Control 的后续版本走签名更新源（<code>packaging/UPDATES.md</code>）。</p>
+<h3 id="doc-architecture-组件职责">组件职责<a class="cite" onclick="cite('doc-architecture-组件职责')" title="复制引用">¶</a></h3>
+<table><tr><th>组件</th><th>做什么</th><th>刻意不做什么</th></tr><tr><td>C++ 引擎（<code>src/</code>、<code>include/</code>、<code>metal/</code>、<code>sycl/</code>）</td><td>按固定模型几何形状做 prefill/decode、MoE 路由、量化 kernel、MTP/speculative decoding、KV 管理</td><td>不提供 HTTP API、不读用户配置、不安装自己、不管理 UI</td></tr><tr><td>API 服务器（<code>serve/</code>）</td><td>OpenAI/Anthropic/Responses 兼容层、请求队列、并发/批处理、取消、图片、MCP、<code>/metrics</code> 与 <code>/v1/telemetry</code></td><td>不做 GPU kernel；不替 App 保存会话；不合成缺失的遥测值</td></tr><tr><td>Terminal/Control（<code>strata_cli/</code>、<code>strata_control/</code>）</td><td>命令行文法、<code>launch</code> 引导、profile/connection 存储、owner runtime、组件/引擎校验、tune、Time-skip、doctor、更新</td><td>不推理；不实现第二套引擎；不把密钥写进日志或文档</td></tr><tr><td>App Host（<code>apps/host/server</code>）</td><td>Node 进程：静态 UI、API 代理、模型/引擎下载、设置、chat、agent bridge、monitor、本地文件夹对话框</td><td>不拥有第二个 supervisor，不另起一套对话存储或 agent loop</td></tr><tr><td>App UI（<code>apps/host/src</code>）</td><td>React UI：聊天、设置、模型、监控、Access、Lum、Time-skip 等</td><td>不直接启动引擎；所有操作走 App Host / Control 契约</td></tr><tr><td>Desktop 外壳（<code>apps/desktop</code>）</td><td>Tauri 2：启动 App Host、打开窗口、退出时停止 Host；携带固定 Node sidecar</td><td>不承载业务逻辑；不复制 Host；不自己管理引擎</td></tr><tr><td>安装/打包（<code>setup.py</code>、<code>packaging/</code>、<code>apps/desktop/scripts</code>）</td><td>首次安装、引擎包 manifest、更新源、Terminal/Control 打包、平台构建</td><td>不在启动/服务期间下载；不把未签名或未校验产物当作正式发布</td></tr><tr><td>文档（<code>docs/</code>、<code>DEVDOCS/</code>）</td><td><code>docs/</code> 面向用户；<code>DEVDOCS/</code> 面向开发者与进度</td><td>不把历史记录当当前状态；不写没有测量的数字</td></tr></table>
+<h3 id="doc-architecture-8090-服务账号">8090 服务账号<a class="cite" onclick="cite('doc-architecture-8090-服务账号')" title="复制引用">¶</a></h3>
+<p><code>tools/strata_config_ui.py</code> 提供本机账号接口。<code>tools/settings_accounts.py</code> 管理账号元数据、独立浏览器资料和打开动作。<code>settings_account_vault.py</code> 通过可信的 <code>local-secrets</code> 保存新凭据或读取外部条目的元数据，<code>settings_account_connector.py</code> 调用账号配置的 MCP 工具。桌面打开请求统一经过 8090，8095 的账号 MCP 对客户端返回打开回执。<a href="deploy.md#8090-服务账号">绑定用法</a></p>
+<p>请求 8080 时，8090 从 agent sidecar 读取插件目录和调度配置。旧 sidecar 的插件保存响应缺少目录，8090 会补读一次。编辑延时任务时提交绝对执行时刻，兼容既有接口。</p>
+<h3 id="doc-architecture-8090-记忆整理">8090 记忆整理<a class="cite" onclick="cite('doc-architecture-8090-记忆整理')" title="复制引用">¶</a></h3>
+<p>8090 记忆整理的预览记录条目的原值、分类、会话、作用域、期限和更新时间。应用时向 sidecar 的 <code>POST /v1/agent/memories/batch</code> 提交原始快照和预览 ID，sidecar 在同一事务里比较快照、写入事实和保存结果。同一预览重试时复用该 ID。分类索引在主批次成功后独立刷新。</p>
+<h3 id="doc-architecture-关键设计规则">关键设计规则<a class="cite" onclick="cite('doc-architecture-关键设计规则')" title="复制引用">¶</a></h3>
+<ol><li><strong>一个模型家族，一个引擎。</strong> 几何形状在编译期固定（<code>n_embd 2560</code>、<code>n_layers 48</code>、<code>n_expert 512</code>、</li></ol>
+<p>   <code>n_vocab 248320</code>、<code>n_ff 640</code>），其他形状加载时拒绝；这换来普通 PC 上的可预测性能。</p>
+<ol><li><strong>本地优先。</strong> 默认只监听 <code>127.0.0.1</code>；跨设备访问需要 API key；没有遥测和账号。</li><li><strong>单一 owner runtime。</strong> 引擎由 owner 进程管理（POSIX socket / Windows loopback + 256-bit token），</li></ol>
+<p>   App 与 Terminal 附着到同一实例，不各自拉起引擎。</p>
+<ol><li><strong>缺失就是不可用。</strong> telemetry 字段没有测量时是 <code>null</code> / <code>--</code> / <code>unavailable</code>，不是 0，也不是四卡平均。</li><li><strong>打包构建没有 demo 成功路径。</strong> 没有真实引擎时返回 <code>unavailable</code> 和可操作的错误；</li></ol>
+<p>   <code>STRATA_FORCE_DEMO=1</code> 只能用于未打包的开发运行。</p>
+<ol><li><strong>文档与代码同批。</strong> 行为、契约、默认值变化必须同步测试和文档；性能声明必须带测量环境。</li></ol>
+<h3 id="doc-architecture-代码地图">代码地图<a class="cite" onclick="cite('doc-architecture-代码地图')" title="复制引用">¶</a></h3>
+<table><tr><th>路径</th><th>内容</th></tr><tr><td><code>src/program/generate.cpp</code></td><td>引擎主程序与 <code>READY</code> / <code>PP</code> / <code>T</code> / <code>DONE</code> 协议</td></tr><tr><td><code>include/strata/core/geometry.hpp</code></td><td>模型几何形状与加载校验</td></tr><tr><td><code>serve/server.py</code></td><td>API 服务器入口、`--engine mock</td><td>strata`、端口 8095 的开发默认值</td></tr><tr><td><code>serve/telemetry.py</code></td><td><code>/v1/telemetry</code> 契约</td></tr><tr><td><code>strata_control/management.py</code></td><td>CLI 与 Desktop 共用的本地 JSON 管理契约</td></tr><tr><td><code>strata_control/runtime.py</code> / <code>posix_owner.py</code> / <code>owner_transport.py</code></td><td>owner runtime 与 IPC</td></tr><tr><td><code>strata_control/components.py</code> / <code>engine_component.py</code></td><td>组件 manifest、校验、解包与激活</td></tr><tr><td><code>strata_cli/cli.py</code></td><td><code>strata</code> 命令文法与稳定退出码</td></tr><tr><td><code>strata_cli/launch/</code></td><td><code>strata launch</code> 屏幕、预设、下载、启动</td></tr><tr><td><code>apps/host/server/index.mjs</code></td><td>App Host 路由与静态服务</td></tr><tr><td><code>apps/host/src/app/App.tsx</code></td><td>UI 路由与页面骨架</td></tr><tr><td><code>apps/desktop/src-tauri/src/main.rs</code></td><td>Tauri 外壳生命周期</td></tr><tr><td><code>setup.py</code></td><td>一键安装（Windows/Linux/Mac）</td></tr><tr><td><code>packaging/package_engine.py</code></td><td>引擎组件 manifest 与打包</td></tr></table>
+<h3 id="doc-architecture-部署环境">部署环境<a class="cite" onclick="cite('doc-architecture-部署环境')" title="复制引用">¶</a></h3>
+<ul><li>本地单机：App 安装到用户目录；模型/配置/会话在安装目录之外（<code>~/.strata</code> 及平台状态目录）。</li><li>端口：用户文档的默认入口是 <code>http://127.0.0.1:8080</code>；源码服务器开发默认 <code>--port 8095</code>。</li><li>远程访问：<code>--access lan|cloudflare|tailscale</code>，由 <code>strata launch</code> 选择；默认保持 loopback。</li><li>GPU 后端：CUDA 12/13、HIP（RDNA3/4）、SYCL（实验性）、Metal（Apple Silicon）、CPU 兜底。</li><li>更多：<code>docs/DETAILS.md</code>、<code>packaging/README.md</code>、<code>docs/MULTI_GPU.md</code>、<code>docs/MAC.md</code>。</li></ul></div></div>
+<div id="view-doc-deploy" class="view"><div class="wrap"><h2 class="sec">deploy<a class="cite" onclick="cite('doc-deploy')">¶</a></h2><h2 id="doc-deploy-部署--安装发布与回滚">部署 — 安装、发布与回滚<a class="cite" onclick="cite('doc-deploy-部署--安装发布与回滚')" title="复制引用">¶</a></h2>
+<p>&lt;a id=&quot;settings-reload-20261128&quot;&gt;&lt;/a&gt;</p>
+<h3 id="doc-deploy-2026-11-28--8090-设置页上线">2026-11-28 · 8090 设置页上线<a class="cite" onclick="cite('doc-deploy-2026-11-28--8090-设置页上线')" title="复制引用">¶</a></h3>
+<p>21:21 单独切换设置服务，使用原 Strata 虚拟环境及工作目录，仍以 <code>--port 8090 --host 0.0.0.0 --no-browser</code> 监听。旧工作进程的子进程中有日常模型与本地路由，切换时仅结束已核实的设置工作进程。新启动器 75400、工作进程 48844 已通过健康检查，服务登记文件的 <code>settings</code> 已更新。重启前打开的页面刷新后使用新令牌。</p>
+<p>旧版 sidecar 的记忆读取接受 <code>page_size</code>、<code>cursor</code>，却仅返回 <code>limit</code> 条及分类计数。设置服务遇到这种响应，使用旧接口读取全局清单，用创建时间与 ID 的组合作为续读位置，每次最多 12 条。原生游标响应直接透传。候选版连日常数据核对 65 条全局记忆，共六页，未混入 23 条会话记忆。合成库已验证单条与批量写入、冲突回滚和重放。三个日常入口六轮共 24 个 HTTP 响应均为 200，日常错误页恢复导出通过。<a href="bugs.md#settings-errors-20261128">三个缺陷</a></p>
+<h3 id="doc-deploy-排查手机空闲后首次访问-8080">排查手机空闲后首次访问 8080<a class="cite" onclick="cite('doc-deploy-排查手机空闲后首次访问-8080')" title="复制引用">¶</a></h3>
+<p>Android 建任务时生成随机 16 位诊断号。以手机显示的诊断号查询指标的 <code>recent_probes</code> 或 <code>pending_probe_ids</code>，并对照 <code>listener_instance</code> 和时间。近期记录保留 32 条，不包含原请求内容。</p>
+<p>更新监听器后，可通过带现有认证的 <code>GET /metrics</code> 读取 <code>http_connections</code>。复测前后保存两份指标和时间；探针也会产生连接，且其他客户端的流量会累计在同一组指标内。记录手机网络、使用的入口、首个请求的时间和错误类型，再对照主服务与 sidecar 的退出或恢复日志。TCP 建连失败、本机已接受但尚未发出响应头、代理已返回 502 是三个不同的观测结果。</p>
+<h3 id="doc-deploy-2026-11-26-记忆整理上线验证">2026-11-26 记忆整理上线验证<a class="cite" onclick="cite('doc-deploy-2026-11-26-记忆整理上线验证')" title="复制引用">¶</a></h3>
+<p>本机 8080（含 sidecar）、8090 与 8099 已按原配置重启，从包含 Strata <code>ef5665bf</code> 和 Agent <code>10e2dc5</code> 的现有工作树加载。三个健康检查均返回 200。Agent 生产数据库已升至 v19，迁移前的 v18 一致性备份通过 <code>quick_check</code>。</p>
+<p>使用线上合成记忆验证了 8090 的冲突反馈和重放。Wiki 编辑后再提交旧预览，8090 返回 HTTP 400，新值保留。新预览首次应用返回 200，带相同 <code>request_id</code> 再次提交后仍报告 <code>updated=1</code>。数据库只记录一次成功回执，Wiki 修订数保持不变。测试条目随后已删除。</p>
+<h3 id="doc-deploy-8090-记忆整理">8090 记忆整理<a class="cite" onclick="cite('doc-deploy-8090-记忆整理')" title="复制引用">¶</a></h3>
+<p>应用 8090 的记忆整理预览需要 sidecar 支持 <code>POST /v1/agent/memories/batch</code>。更新 sidecar 和 8090 后，重新打开设置页并生成预览。条目在预览后发生变更时重新生成；如果页面明确提示“记忆修改已保存”，再次应用同一预览即可继续刷新分类索引。</p>
+<h3 id="doc-deploy-8090-服务账号">8090 服务账号<a class="cite" onclick="cite('doc-deploy-8090-服务账号')" title="复制引用">¶</a></h3>
+<p>在运行 Strata 的电脑上打开 <a href="http://127.0.0.1:8090/#accounts">本机账号设置</a>，新增账号。可选淘宝、盒马，或输入自定义 HTTPS 服务网址。为每个账号选择登录方式。</p>
+<ul><li><strong>浏览器登录</strong>　点击打开后，系统在此账号专属的 Edge、Chrome 或 Chromium 资料目录中打开服务网页。在站点内完成扫码、短信或其他登录步骤。下次打开同一个账号会沿用此目录。最近打开时间记录浏览器启动时间，登录是否有效以站点显示为准。删除前先关闭此账号的浏览器；删除会一并清理专属资料。</li><li><strong>账号密码</strong>　从设置页新建的密码存入 Secrets MCP，密码留空的编辑保留原值。已存在的凭据可由受信任的本机适配器通过 <code>ServiceAccounts.link_existing(name, url, entry_id)</code> 按条目 ID 关联，平台名须匹配。此操作只读取条目元数据。删除本页创建的账号会删除它拥有的凭据；解绑外部条目会保留保险库原记录。在本机打开账号后，用户在网站或 App 中完成密码登录。</li><li><strong>短信登录</strong>　打开账号专用浏览器，在服务页面接收并输入验证码。设置页不保存验证码，以后可沿用该账号的浏览器会话。</li><li><strong>MCP 服务</strong>　填写目标服务提供的 HTTP(S) MCP 地址及打开工具名称。如果工具接受字符串 <code>url</code> 参数，可填写服务网址。工具没有必填参数时也可以不填网址。设置页先读取工具目录，再调用配置的工具，不传递账号密码、Cookie 或授权令牌。打开请求成功后，在服务界面确认登录状态。</li></ul>
+<p>本机 MCP 客户端可以直接连接 <code>http://127.0.0.1:8095/mcp/accounts</code>，用 <code>account_open</code> 打开在设置页配置的服务。例如，传入 <code>{&quot;service&quot;:&quot;盒马&quot;}</code>。同名账号使用设置页提供的本地账号 ID 指定。8095 网关和 8090 Settings 均需运行。此端点只发布账号打开工具。填写 MCP 服务模式的表单时，请使用<strong>目标服务提供的连接器地址</strong>。打开本机浏览器即可沿用专属资料，密码和短信验证在站点中完成；某些服务可能要求手机 App。</p>
+<p>账号元数据位于 <code>&lt;agent-data&gt;/service-accounts/accounts.db</code>，浏览器资料位于 <code>&lt;agent-data&gt;/service-accounts/profiles/&lt;账号ID&gt;</code>。Windows 默认数据目录为 <code>%LOCALAPPDATA%\lite-strata-agent</code>，可用 <code>STRATA_AGENT_DATA_DIR</code> 指定。密码模式使用 <code>STRATA_SECRETS_MCP_CONFIG</code> 指定的可信 MCP 配置，默认查找 Strata 同级 <code>Secrets/.mcp.json</code> 的 <code>mcpServers.local-secrets</code>。创建的凭据带有当前工作区的标记，更新和删除时核对归属。设置页和受权工具应使用相同的账号数据目录与 <code>STRATA_AGENT_WORKSPACE</code>（默认 <code>~/lumWorkspace</code>）。</p>
+<p>2026-11-26 通过专属 MCP 实际打开盒马，验证了 8090 显示外部凭据关联、Edge 使用账号专属资料打开预设网址，以及页面记录最近打开时间。该链接通过元数据建立，打开过程无需传输凭据或短信。站点显示了盒马窗口，本次未验证站点登录。</p>
+<p>受权的主机工具可在 Strata 仓库根目录运行以下命令，先列出可选账号，再用输出中的实际 ID 解析绑定。</p>
+<pre><code>python tools/settings_accounts.py --list
+python tools/settings_accounts.py --binding ID</code></pre>
+<p>浏览器和短信模式的绑定含 <code>profile</code>，密码模式含 <code>entry_id</code>，MCP 模式含 <code>mcp_url</code> 和 <code>mcp_tool</code>。CLI 不输出密码。账号列表显示展示字段；直接调用 <code>account_open</code> 无需取得资料目录或凭据 ID。</p>
+<h3 id="doc-deploy-生产拓扑">生产拓扑<a class="cite" onclick="cite('doc-deploy-生产拓扑')" title="复制引用">¶</a></h3>
+<p>Strata 是<strong>本地单机服务</strong>，没有常驻云端主机：</p>
+<pre><code>用户 PC
+├── Strata App（Tauri 外壳）── App Host（Node，loopback）── Control / 引擎
+├── Terminal（strata）─────── Control ──────────────────── 引擎
+└── 浏览器 / 编码 agent ────── http://127.0.0.1:8080（OpenAI/Anthropic API）</code></pre>
+<table><tr><th>项</th><th>位置 / 默认值</th></tr><tr><td>监听地址</td><td>默认 <code>127.0.0.1</code>；`--access lan</td><td>cloudflare</td><td>tailscale` 才对外开放</td></tr><tr><td>用户入口</td><td><code>http://127.0.0.1:8080</code>（安装器/setup 默认）</td></tr><tr><td>源码服务器开发默认端口</td><td><code>--port 8095</code>（<code>serve/server.py</code>）</td></tr><tr><td>模型/配置/会话</td><td>用户目录：<code>~/.strata</code>、<code>%LOCALAPPDATA%\Strata</code>、<code>$XDG_DATA_HOME/strata</code></td></tr><tr><td>引擎组件</td><td><code>%LOCALAPPDATA%\Strata\components</code>、<code>~/.local/share/strata/components</code> 或 <code>STRATA_COMPONENTS_DIR</code></td></tr><tr><td>Terminal 安装</td><td><code>%LOCALAPPDATA%\Strata\terminal</code>、<code>~/.local/share/strata/terminal</code></td></tr><tr><td>App 安装</td><td>用户目录（安装器询问；默认 <code>%LOCALAPPDATA%\Programs\Strata</code>）</td></tr></table>
+<h3 id="doc-deploy-获取与安装">获取与安装<a class="cite" onclick="cite('doc-deploy-获取与安装')" title="复制引用">¶</a></h3>
+<p>用户路径（详见 <code>README.md</code>、<code>docs/INSTALL.md</code>、<code>docs/AI_SETUP.md</code>）：</p>
+<pre><code>strata launch --plan --model q2_0          # 只检查，不改变任何东西
+strata launch --model q2_0 --yes --no-tui  # 下载引擎与模型，启动并返回
+strata launch --status
+strata launch --stop
+strata launch --show-key</code></pre>
+<p>App 路径：从 GitHub Releases 下载对应平台/显卡的安装包；首次启动读取硬件、推荐模型、下载并启动。 Terminal 路径：<code>install.sh</code> / <code>install.ps1</code> 一行安装（校验 SHA-256，无需管理员权限）。</p>
+<h3 id="doc-deploy-构建">构建<a class="cite" onclick="cite('doc-deploy-构建')" title="复制引用">¶</a></h3>
+<pre><code># App UI + App Host
+cd apps/host
+npm install
+npm run build
+npm test
+
+# Desktop 外壳（按平台）
+cd apps/desktop
+./scripts/fetch-node.sh                 # 固定 Node sidecar；校验 SHA-256
+cargo tauri build --bundles app         # macOS .app
+cargo tauri build --bundles nsis        # Windows per-user NSIS
+cargo tauri build --bundles appimage deb
+./scripts/make-dmg.sh                   # macOS 无 Finder 会话时用这个</code></pre>
+<p>引擎按平台构建：CUDA / HIP / SYCL / Metal 的配方在 <code>setup.py</code>、<code>metal/</code>、<code>sycl/</code>、<code>packaging/</code>。 目标矩阵和每个目标是否真正构建/测试过，以 <code>packaging/README.md</code> 为准；不要把「能构建」写成「已支持」。</p>
+<h3 id="doc-deploy-发布与更新">发布与更新<a class="cite" onclick="cite('doc-deploy-发布与更新')" title="复制引用">¶</a></h3>
+<ul><li>更新源：<code>strata-feed.json</code> + <code>.sig</code>，引擎包 manifest 与 feed 用 Ed25519 feed key 签名；</li></ul>
+<p>  App 安装包用 Tauri updater 的 minisign key。两把私钥都由 owner 离线保管，<strong>不在 git 里</strong>。</p>
+<ul><li>公开信任的 key id 在 <code>strata_control/update_keys.json</code>；测试可用 <code>STRATA_UPDATE_TRUSTED_KEYS</code>。</li><li>安装包自带引擎；后续引擎包单独更新。App-only 更新下载 0 字节引擎数据；模型和调优 preset 不会被更新删除。</li><li>更新顺序：下载/续传 → 校验 SHA-256 → 解包到 staging → 校验 manifest、签名、每个文件 → 适配本机 →</li></ul>
+<p>  用真实启动路径 test-start → 才切换到新版本；失败保持旧版本不变。</p>
+<ul><li>服务中不更新引擎：活动 lease 会阻止；<code>--wait SECONDS</code> 或退出码 7 表示稍后重试。</li><li>回滚：<code>strata components rollback</code>；调优回滚用 <code>strata tune rollback &lt;job&gt;</code>；App 回滚走上一版安装包/更新源。</li><li>详细契约：<code>packaging/UPDATES.md</code>、<code>packaging/ENGINE-COMPONENT.md</code>、<code>docs/CLOSING.md</code>。</li></ul>
+<h3 id="doc-deploy-密钥与凭据位置">密钥与凭据位置<a class="cite" onclick="cite('doc-deploy-密钥与凭据位置')" title="复制引用">¶</a></h3>
+<ul><li><strong>不要把密钥写进本文件、<code>DEVDOCS/</code>、日志、截图、recipe 或 URL。</strong></li><li>API key：<code>strata launch --api-key-env NAME</code> 让用户从环境变量读取；<code>strata launch --show-key</code> 只在本机显示。</li><li>更新签名私钥：owner 离线保管；仓库只放公钥/信任列表（<code>strata_control/update_keys.json</code>）。</li><li>Tauri updater 私钥：owner 离线保管；仓库只放公钥配置。</li><li>监控连接只保存凭据<strong>环境变量名</strong>（<code>--credential-env</code>），不保存值。</li></ul>
+<h3 id="doc-deploy-部署发布坑">部署/发布坑<a class="cite" onclick="cite('doc-deploy-部署发布坑')" title="复制引用">¶</a></h3>
+<table><tr><th>坑</th><th>事实</th><th>处理</th></tr><tr><td>Windows 未签名</td><td>安装器未做代码签名，SmartScreen 会拦</td><td>文档写明「More info → Run anyway」；签名是发布门槛</td></tr><tr><td>macOS 未公证</td><td>当前 DMG 未签名/未公证，不能作为正式发布</td><td>走 <code>packaging/mac/sign-and-notarize.sh</code>，需要 Apple 凭据</td></tr><tr><td>无 Finder 的 DMG 构建</td><td>Tauri 默认 AppleScript 会超时</td><td>用 <code>apps/desktop/scripts/make-dmg.sh</code>（<code>--skip-jenkins</code>）</td></tr><tr><td>引擎与 App 版本不同步</td><td>产品版本、App 版本、引擎版本是三条线</td><td>发布前按 <code>terms.md</code> 的版本清单核对</td></tr><tr><td>历史文档路径</td><td><code>docs/work/IMPLEMENTATION_STATUS.md</code> 记录了另一台 Mac 的绝对路径</td><td>只作历史证据；不要照抄命令</td></tr><tr><td>硬件未覆盖</td><td>HIP/某些 Linux/RX 7000 目标已构建但未在真卡运行</td><td>发布说明必须写「未验证」，不能写「支持」</td></tr></table>
+<h3 id="doc-deploy-发布前验证清单">发布前验证清单<a class="cite" onclick="cite('doc-deploy-发布前验证清单')" title="复制引用">¶</a></h3>
+<pre><code>python -m pytest tests/terminal
+npm --prefix apps/host test
+python tools/test_setup_choices.py        # 以及相关的 tools/test_setup_*.py
+strata launch --plan --model q2_0         # 用户路径的 dry-run</code></pre>
+<p>硬件相关验收以 <code>docs/TEST_REQUESTS.md</code>、<code>docs/COMMUNITY_BENCHMARKS.md</code> 和 <code>docs/work/QUALIFICATION-KIT.md</code> 为准。</p></div></div>
+<div id="view-doc-decisions" class="view"><div class="wrap"><h2 class="sec">decisions<a class="cite" onclick="cite('doc-decisions')">¶</a></h2><h2 id="doc-decisions-决策记录adr">决策记录（ADR）<a class="cite" onclick="cite('doc-decisions-决策记录adr')" title="复制引用">¶</a></h2>
+<blockquote>每条决策：日期 / 状态 / 背景 / 候选方案（含被否决项与 trade-off）/ 决策 / 后续影响。<br>只记「选了什么」价值有限；记下「否决了什么、为什么」才能阻止后人重走老路。</blockquote>
+<h3 id="doc-decisions-adr-007--用户为每个服务账号选择登录方式">ADR-007 — 用户为每个服务账号选择登录方式<a class="cite" onclick="cite('doc-decisions-adr-007--用户为每个服务账号选择登录方式')" title="复制引用">¶</a></h3>
+<ul><li><strong>日期与状态</strong>　2026-11-26，用户已确认支持两种方式，并按服务选择。</li><li><strong>背景与取舍</strong>　网页登录能沿用扫码、短信等站点交互，需要保存独立浏览器资料。密码模式适用于已有凭据的站点，需要可连接的 Secrets MCP。只提供其中一种会排除另一类使用场景。</li><li><strong>决策</strong>　用户新增账号时指定服务、网址和登录方式。浏览器账号绑定独立资料目录，密码账号绑定本页新建的 Secrets 条目。更换网址或方式需新建账号，以便使用者明确选择新的绑定。</li><li><strong>后续影响</strong>　受权主机工具用账号 ID 获取绑定。浏览器最近打开时间只代表启动过该窗口，站点登录结果由用户在窗口中确认。<a href="deploy.md#8090-服务账号">本机使用指引</a></li></ul>
+<h3 id="doc-decisions-adr-006--把-settings-的-apicron-页面并入-app进行中待确认">ADR-006 — 把 Settings 的 API/cron 页面并入 App（进行中，待确认）<a class="cite" onclick="cite('doc-decisions-adr-006--把-settings-的-apicron-页面并入-app进行中待确认')" title="复制引用">¶</a></h3>
+<ul><li><strong>日期</strong>：2026-10</li><li><strong>状态</strong>：进行中（工作区未提交）</li><li><strong>背景</strong>：<code>feat/strata-settings-embed</code> 分支连续提交 Settings 的插件/权限、目录引用、重启不阻塞、API/cron 页面；</li></ul>
+<p>  工作区同时出现 shadcn/Radix/Tailwind 组件层与 <code>apps/host/src/styles/globals.css</code>、<code>serve/web/shadcn.css</code> 等新文件。</p>
+<ul><li><strong>候选</strong>：</li></ul>
+<ol><li>继续把 Settings 扩展为完整的 App 内配置中心（当前走向）。</li><li>只保留只读展示，写操作仍回 Terminal。</li><li>把 Settings 拆成独立的本地 Web 控制台。</li></ol>
+<ul><li><strong>决策</strong>：暂按方案 1 推进；<strong>动机与最终范围需用户确认</strong>，未确认前不改默认路径。</li><li><strong>影响</strong>：需要 <code>npm test</code>、<code>npm run typecheck</code>、Settings 路由契约测试；需要同步 <code>docs/</code> 中用户可见的设置说明。</li></ul>
+<h3 id="doc-decisions-adr-005--用-tauri-2不用-electron">ADR-005 — 用 Tauri 2，不用 Electron<a class="cite" onclick="cite('doc-decisions-adr-005--用-tauri-2不用-electron')" title="复制引用">¶</a></h3>
+<ul><li><strong>日期</strong>：2026-10</li><li><strong>状态</strong>：已采纳</li><li><strong>背景</strong>：桌面外壳需要携带 App Host、UI 和私有 Node runtime，但不能拥有第二个 supervisor、对话存储或 agent loop。</li><li><strong>候选</strong>：</li></ul>
+<ol><li>Electron：生态成熟，但 webview 是打包的 Chromium，运行时会隐式依赖外壳的 Node；打包体积大。</li><li>Tauri 2：系统 WKWebView/WebView2，Rust 外壳只做生命周期；显式 sidecar Node；产物更小。</li></ol>
+<ul><li><strong>决策</strong>：Tauri 2。外壳只启动 Host、开窗口、退出时停止 Host；UI 从 <code>http://127.0.0.1:&lt;port&gt;</code> 加载，保持与浏览器构建同源。</li><li><strong>影响</strong>：Electron 实现已移除（<code>main.cjs</code>、<code>preload.cjs</code>、<code>build-resources/</code>、<code>scripts/smoke.mjs</code>）；</li></ul>
+<p>  需要 <code>fetch-node.sh</code> 固定并校验 Node sidecar；跨平台打包各自在本平台构建。来源：<code>docs/work/IMPLEMENTATION_STATUS.md</code> §1.6。</p>
+<h3 id="doc-decisions-adr-004--一个共享-python-api-服务器--一个引擎不为每个前端复制">ADR-004 — 一个共享 Python API 服务器 + 一个引擎，不为每个前端复制<a class="cite" onclick="cite('doc-decisions-adr-004--一个共享-python-api-服务器--一个引擎不为每个前端复制')" title="复制引用">¶</a></h3>
+<ul><li><strong>日期</strong>：2026-10-11</li><li><strong>状态</strong>：已采纳</li><li><strong>背景</strong>：Desktop、Terminal、Monitor、编码 agent 都需要同一模型实例和同一套操作/遥测；复制引擎会带来两个 supervisor、两套状态。</li><li><strong>候选</strong>：</li></ul>
+<ol><li>每个前端自带引擎和对话存储（启动简单，状态分裂）。</li><li>一个 owner runtime + 一个 API 服务器，所有前端附着（当前方案）。</li></ol>
+<ul><li><strong>决策</strong>：方案 2。App 与 Terminal 共用 <code>strata_control.management</code> 的 typed local JSON 契约；</li></ul>
+<p>  Monitor 只读 <code>/v1/telemetry</code>；<code>strata code</code> 与 Desktop Chat 共用 harness session/approval 服务。</p>
+<ul><li><strong>影响</strong>：owner 身份、instance ID、lease、profile revision、source digest 都要在操作前校验；</li></ul>
+<p>  App 不能把浏览器字段直接传给引擎。来源：<code>docs/DEVELOPER_INTEGRATION_HANDOFF.md</code> §2、<code>docs/MANAGEMENT_PROTOCOL.md</code>。</p>
+<h3 id="doc-decisions-adr-003--本地优先无遥测启动不下载">ADR-003 — 本地优先、无遥测、启动不下载<a class="cite" onclick="cite('doc-decisions-adr-003--本地优先无遥测启动不下载')" title="复制引用">¶</a></h3>
+<ul><li><strong>日期</strong>：2026 年发布期</li><li><strong>状态</strong>：已采纳</li><li><strong>背景</strong>：用户要求聊天、文件、图片和模型留在本机；产品承诺无需账号。</li><li><strong>候选</strong>：</li></ul>
+<ol><li>云端账号 + 使用分析（便于运营，违背隐私承诺）。</li><li>本地优先，下载/更新/联网行为显式且可审计（当前方案）。</li></ol>
+<ul><li><strong>决策</strong>：默认只监听 loopback；无遥测、无崩溃上报、无账号；启动和服务不下载；</li></ul>
+<p>  只对用户发起的下载、更新、web 搜索/网页、外部模型服务、隧道联网。</p>
+<ul><li><strong>影响</strong>：所有网络入口必须能在 <code>docs/SAFETY.md</code> 中逐项列出；严格离线模式会把策略传给子进程，</li></ul>
+<p>  但无法阻止忽略环境、直接开 socket 的子进程（已在 <code>strata_control/offline.py</code> 记录限制）。</p>
+<h3 id="doc-decisions-adr-002--缺失的遥测值必须显示为不可用">ADR-002 — 缺失的遥测值必须显示为不可用<a class="cite" onclick="cite('doc-decisions-adr-002--缺失的遥测值必须显示为不可用')" title="复制引用">¶</a></h3>
+<ul><li><strong>日期</strong>：Terminal/Monitor 建设期</li><li><strong>状态</strong>：已采纳</li><li><strong>背景</strong>：早期原型在 <code>STRATA_REAL_ENGINE !== &#x27;1&#x27;</code> 时生成随机 GPU 利用率、温度和 VRAM，</li></ul>
+<p>  还把脚本动画当作 Time-skip 结果；这是生产成功路径上的假数据。</p>
+<ul><li><strong>候选</strong>：</li></ul>
+<ol><li>缺失时填 0、平均值或估算值（界面好看，误导用户）。</li><li>缺失时显示 <code>unavailable</code> / <code>--</code>，并说明原因（当前方案）。</li></ol>
+<ul><li><strong>决策</strong>：方案 2。<code>null</code>、<code>--</code>、<code>unavailable</code> 是合法结果；不合成 YASD 有而 Strata 没有的指标；</li></ul>
+<p>  打包构建没有 demo 成功路径。</p>
+<ul><li><strong>影响</strong>：Monitor、App、文档必须能渲染「不可用」；测试要断言缺失值没有被 0 替代。</li></ul>
+<p>  来源：<code>docs/work/IMPLEMENTATION_STATUS.md</code> §1.7、<code>docs/TERMINAL_TELEMETRY_FIELDS.md</code>。</p>
+<h3 id="doc-decisions-adr-001--引擎包用-manifest--签名-feed安装器自带引擎">ADR-001 — 引擎包用 manifest + 签名 feed，安装器自带引擎<a class="cite" onclick="cite('doc-decisions-adr-001--引擎包用-manifest--签名-feed安装器自带引擎')" title="复制引用">¶</a></h3>
+<ul><li><strong>日期</strong>：2026 年发布期</li><li><strong>状态</strong>：已采纳</li><li><strong>背景</strong>：用户不应为了启动模型而安装编译器或手动找 DLL；引擎更新又必须可验证、可回滚。</li><li><strong>候选</strong>：</li></ul>
+<ol><li>用户自行编译/下载引擎（灵活，但对普通用户不可行）。</li><li>安装包携带引擎 + 后续走签名 feed（当前方案）。</li></ol>
+<ul><li><strong>决策</strong>：每个引擎包有 <code>engine-component.json</code>（平台、backend、archs、min_driver、每个文件的 SHA-256）；</li></ul>
+<p>  feed 用 Ed25519 签名；安装器自带引擎；更新前校验签名、manifest、每个文件、本机适配和 test-start。</p>
+<ul><li><strong>影响</strong>：<code>packaging/package_engine.py</code> 必须与读取端 <code>strata_control/engine_component.py</code> 同步改；</li></ul>
+<p>  私钥离线保管；不匹配/未签名包不能作为正式发布。来源：<code>packaging/ENGINE-COMPONENT.md</code>、<code>packaging/UPDATES.md</code>。</p>
+<h3 id="doc-decisions-adr-000--hypercore-tune-是候选优化器不是-strata-的调优器">ADR-000 — HyperCore-Tune 是候选优化器，不是 Strata 的调优器<a class="cite" onclick="cite('doc-decisions-adr-000--hypercore-tune-是候选优化器不是-strata-的调优器')" title="复制引用">¶</a></h3>
+<ul><li><strong>日期</strong>：2026-10</li><li><strong>状态</strong>：已采纳</li><li><strong>背景</strong>：交接要求评估 HyperCore-Tune 的可移植性，而不是假定可用。</li><li><strong>候选</strong>：</li></ul>
+<ol><li>直接把 HyperCore-Tune 当作调优器（它的搜索空间偏 CUDA/HIP 参数；在 Metal 上只能记录 <code>FAIL_BOOT</code>；</li></ol>
+<p>     它会从自身目录向上找 Strata，且把产物写在活动 profile 旁边）。</p>
+<ol><li>Strata 拥有 job、lease、证据和 apply 步骤，HyperCore-Tune 作为候选优化器插在测量函数处（当前方案）。</li></ol>
+<ul><li><strong>决策</strong>：方案 2。维度只在「后端概念 + 真实引擎 <code>--help</code> 接受」时开放；不能测的组合带原因排除；</li></ul>
+<p>  推荐只在验证导出的配置后成立。</p>
+<ul><li><strong>影响</strong>：调优报告必须写 <code>combinations_total</code>、<code>trials_are_a_prefix</code>、drift 和未测量项；</li></ul>
+<p>  应用是独立命令，sweep 永不写活动 profile。来源：<code>docs/work/IMPLEMENTATION_STATUS.md</code> §1.12、§1.16、§1.18。</p>
+<h3 id="doc-decisions-待确认的候选决策">待确认的候选决策<a class="cite" onclick="cite('doc-decisions-待确认的候选决策')" title="复制引用">¶</a></h3>
+<ul><li>Settings 的最终范围与写权限（ADR-006）。</li><li>shadcn/Radix/Tailwind 4 组件层是否成为唯一 UI 基础，还是仅用于 Settings 页面。</li><li>产品版本号如何统一：<code>PRODUCT_VERSION = 0.2.9</code>、<code>Cargo.toml = 0.2.1</code>、<code>README = 0.2.1</code>、</li></ul>
+<p>  <code>VERSION = 0.1.55</code>、<code>CMakeLists.txt = 0.1.46.3</code>（见 <code>terms.md</code> 的版本命名债）。</p></div></div>
+<div id="view-doc-terms" class="view"><div class="wrap"><h2 class="sec">terms<a class="cite" onclick="cite('doc-terms')">¶</a></h2><h2 id="doc-terms-术语表与命名债">术语表与命名债<a class="cite" onclick="cite('doc-terms-术语表与命名债')" title="复制引用">¶</a></h2>
+<blockquote>每个术语：含义 + 绑定的代码标识符。概念和代码里的名字必须对得上。<br>名字起错但暂不改的，登记在「命名债」，不要偷偷改名。</blockquote>
+<h3 id="doc-terms-核心术语">核心术语<a class="cite" onclick="cite('doc-terms-核心术语')" title="复制引用">¶</a></h3>
+<table><tr><th>术语</th><th>含义</th><th>代码标识符 / 位置</th></tr><tr><td><strong>Strata App</strong></td><td>普通用户安装的桌面应用，含 UI、App Host、Control 和引擎包</td><td><code>apps/desktop</code>（Tauri 外壳）、<code>apps/host</code>（UI + Host）</td></tr><tr><td><strong>App Host</strong></td><td>Node 进程，服务 UI、代理 API、管理下载/设置/chat/monitor</td><td><code>apps/host/server/index.mjs</code></td></tr><tr><td><strong>Terminal</strong></td><td><code>strata</code> 命令，面向脚本、服务器和 AI agent</td><td><code>strata.py</code>、<code>strata_cli/</code></td></tr><tr><td><strong>Control</strong></td><td>Terminal 与 App 共用的本地运维层：profile、runtime、组件、调优、更新</td><td><code>strata_control/</code></td></tr><tr><td><strong>Engine</strong></td><td>C++ 推理引擎，按固定模型几何形状编译</td><td><code>src/</code>、<code>include/</code>、<code>metal/</code>、<code>sycl/</code></td></tr><tr><td><strong>Server / API</strong></td><td>Python HTTP 服务器，OpenAI/Anthropic/Responses 兼容层与 telemetry</td><td><code>serve/server.py</code></td></tr><tr><td><strong>Run config</strong></td><td><code>setup.py</code> 写出的 <code>strata-*.json</code>，含模型路径、args、env、端口等</td><td>仓库根目录 <code>strata-*.json</code></td></tr><tr><td><strong>Profile</strong></td><td>Control 保存的 serving 覆盖层；引用一个 run config，可版本化/回滚</td><td><code>strata_control/profiles.py</code>、<code>strata profile</code></td></tr><tr><td><strong>Connection</strong></td><td>只读监控连接：URL、可选反代前缀、凭据<strong>环境变量名</strong>（不存值）</td><td><code>strata_cli/connections.py</code>、<code>strata connection</code></td></tr><tr><td><strong>Owner</strong></td><td>管理引擎生命周期的本地进程；POSIX socket 或 Windows loopback + token</td><td><code>strata_control/runtime.py</code>、<code>posix_owner.py</code>、<code>owner_transport.py</code></td></tr><tr><td><strong>Instance</strong></td><td>一次 owner 启动的服务实例，有 instance ID、ready file 和活动 lease</td><td><code>serve/ready.py</code>、<code>strata_control/runtime.py</code></td></tr><tr><td><strong>Lease</strong></td><td>防止两个操作同时占用引擎/设备的独占标记</td><td><code>strata_control/tuning.py</code>、<code>serve/</code> 活动 lease</td></tr><tr><td><strong>Component</strong></td><td>可安装的引擎/运行时/agent/tuning 包，带 manifest 和文件哈希</td><td><code>strata_control/components.py</code>、<code>engine_component.py</code></td></tr><tr><td><strong>Feed</strong></td><td>签名更新源 <code>strata-feed.json</code> + <code>.sig</code></td><td><code>strata_control/feed.py</code>、<code>updater.py</code></td></tr><tr><td><strong>Telemetry</strong></td><td>只读 <code>/v1/telemetry</code> 快照；缺失值是 <code>null</code>/<code>--</code>/<code>unavailable</code></td><td><code>serve/telemetry.py</code>、<code>strata_cli/monitor.py</code></td></tr><tr><td><strong>Monitor</strong></td><td>Terminal 的六视图/Overview 监控界面</td><td><code>strata_cli/monitor.py</code>、<code>overview.py</code>、<code>detail_dashboard.py</code></td></tr><tr><td><strong>Launch</strong></td><td><code>strata launch</code> 的引导式安装/启动界面</td><td><code>strata_cli/launch/</code></td></tr><tr><td><strong>Tune / Sweep</strong></td><td>有界搜索引擎参数，输出 recommendation，不自动改配置</td><td><code>strata_control/tuning.py</code>、<code>tune_engine.py</code>、<code>tune_apply.py</code></td></tr><tr><td><strong>Time-skip</strong></td><td>真实状态机：checkpoint → generate → check → decision → apply，不是脚本动画</td><td><code>strata_control/time_skip.py</code></td></tr><tr><td><strong>Harness</strong></td><td>DeepSeek Harness 派生的编码 agent；通过 Gateway 接入</td><td><code>integrations/harness/</code>、<code>apps/host/server/agent/</code></td></tr><tr><td><strong>Lum</strong></td><td>配置 UI 的页面名（旧名 Lumen）</td><td><code>tools/config_ui.html</code>、<code>tools/strata_config_ui.py</code></td></tr><tr><td><strong>MoE</strong></td><td>Mixture of Experts；本模型 512 experts，每 token 路由到部分专家</td><td><code>include/strata/core/geometry.hpp</code>、<code>src/</code></td></tr><tr><td><strong>Prefill / Decode</strong></td><td>提示处理阶段 / 逐 token 生成阶段</td><td><code>src/program/generate.cpp</code></td></tr><tr><td><strong>TTFT</strong></td><td>Time To First Token；Monitor 区分服务端观测与客户端观测</td><td><code>serve/telemetry.py</code>、<code>strata_cli/</code></td></tr><tr><td><strong>MTP / draft layer</strong></td><td>多 token 预测的草稿层，用于 speculative decoding</td><td><code>strata_control/draft_layer.py</code></td></tr><tr><td><strong>N-gram table</strong></td><td>放在 SSD 上的 n-gram 辅助表，不计入模型显存</td><td><code>strata_control/</code>、<code>docs/DETAILS.md</code></td></tr><tr><td><strong>Vision reader</strong></td><td>图片编码器；CPU/GPU 选择规则集中在一处</td><td><code>strata_control/vision_reader.py</code></td></tr><tr><td><strong>Backend</strong></td><td><code>cuda</code> / <code>hip</code> / <code>sycl</code> / <code>metal</code> / <code>cpu</code></td><td><code>strata_cli/cli.py</code> 的 <code>BACKENDS</code>、<code>packaging/ENGINE-COMPONENT.md</code></td></tr><tr><td><strong>YASD</strong></td><td>Monitor 布局参考的 MIT 项目；只借布局，不合成它独有的指标</td><td><code>docs/TERMINAL_IMPLEMENTATION_STATUS.md</code></td></tr></table>
+<h3 id="doc-terms-版本命名债">版本命名债<a class="cite" onclick="cite('doc-terms-版本命名债')" title="复制引用">¶</a></h3>
+<p>当前版本号有三个轴，容易混淆：</p>
+<table><tr><th>名称</th><th>当前值</th><th>来源</th><th>含义</th></tr><tr><td>Product / Terminal</td><td><code>0.2.9</code></td><td><code>strata_cli/__init__.py</code> 的 <code>PRODUCT_VERSION</code>（工作区已改）</td><td>告诉用户的 Terminal 版本</td></tr><tr><td>App</td><td><code>0.2.1</code></td><td><code>apps/desktop/src-tauri/Cargo.toml</code></td><td>桌面 App 版本</td></tr><tr><td>用户文档</td><td><code>0.2.1</code></td><td><code>README.md</code> 第 36 行</td><td>最近一次公开发布</td></tr><tr><td>引擎 <code>VERSION</code></td><td><code>0.1.55</code></td><td>仓库根 <code>VERSION</code></td><td>引擎/构建号（供兼容性检查读取）</td></tr><tr><td>CMake 项目版本</td><td><code>0.1.46.3</code></td><td><code>CMakeLists.txt</code></td><td>引擎构建版本</td></tr><tr><td>打包文档</td><td><code>0.2.0</code></td><td><code>packaging/README.md</code> 开头</td><td>文档撰写时的版本，可能滞后</td></tr></table>
+<p><strong>规则</strong>：<code>tests/terminal/test_tuiqa_version.py</code> 要求 Product 与 App 版本相等，但 Terminal-only 发布可以不同 （例如 App 保持 0.2.3、Terminal 为 0.2.3.1 或 0.2.4）。发布前必须明确本次是 App 发布、Terminal-only 发布还是引擎发布， 再统一对应轴；不要把所有数字强行改成同一个。</p>
+<h3 id="doc-terms-其他命名文档债">其他命名/文档债<a class="cite" onclick="cite('doc-terms-其他命名文档债')" title="复制引用">¶</a></h3>
+<table><tr><th>现象</th><th>事实</th><th>为什么不立刻改</th></tr><tr><td><code>docs/</code> 与 <code>DEVDOCS/</code> 两套文档根</td><td><code>docs/</code> 面向用户，<code>DEVDOCS/</code> 面向开发者/进度</td><td>合并会破坏大量用户链接；先保持分工</td></tr><tr><td><code>strata_control/__init__.py</code> 说「future Desktop clients」</td><td>Desktop 已存在并调用 Control</td><td>一句话注释，改动会碰无关文件；下次整理时改</td></tr><tr><td><code>docs/work/IMPLEMENTATION_STATUS.md</code> 使用 <code>/Users/nikoveit/...</code> 绝对路径</td><td>来自另一台 Mac 的历史记录</td><td>是证据，不是当前操作手册；在 <code>deploy.md</code> 已标注</td></tr><tr><td><code>docs/DEVELOPER_INTEGRATION_HANDOFF.md</code>、<code>docs/TERMINAL_IMPLEMENTATION_STATUS.md</code> 标注 historical</td><td>写于 2026-10-11 前后，早于 0.2.0</td><td>保留历史；当前行为以 <code>TERMINAL*.md</code> 和代码为准</td></tr><tr><td><code>serve/server.py --port</code> 开发默认 8095，用户文档默认 8080</td><td>源码服务器与 setup/App 的默认入口不同</td><td>不是 bug，但文档必须写清「源码开发」与「用户入口」</td></tr><tr><td><code>VERSION</code> 0.1.55 与 CMake 0.1.46.3 不一致</td><td>两个构建号的来源/用途不同，尚未在文档中说明</td><td>需要 owner 确认版本发布流程后再统一</td></tr></table></div></div>
+<div id="view-doc-now" class="view"><div class="wrap"><h2 class="sec">NOW<a class="cite" onclick="cite('doc-now')">¶</a></h2><h2 id="doc-now-当前状态">当前状态<a class="cite" onclick="cite('doc-now-当前状态')" title="复制引用">¶</a></h2>
+<p><strong>8080 网页账单文档（2026-11-30）</strong>　已上线。原会话可点开 HTML 文档并下载 CSV，已核对实际文件及窄屏预览。<a href="bugs.md#web-invoice-artifact">复现与验收</a></p>
+<p><strong>8080 网页公式（2026-11-29）</strong>　网页回复已使用本地 KaTeX 渲染行内与独立公式。两个日常入口刷新原会话均可查看。<a href="bugs.md#agent-home-math-20261129">复现与验收</a></p>
+<p><strong>8090 MCP 插件页（2026-11-28）</strong>　工作树中的配置行显示 Agent 最近发现和启用的工具数，能识别目录缺失与读取失败。设置页 21 项前端回归通过。<a href="changelog.md#mcp-plugin-discovery">状态含义</a></p>
+<p><strong>8080 聊天来源链接（2026-11-28）</strong>　Wiki 可用 <code>?session=&lt;id&gt;&amp;message=&lt;id&gt;#chat</code> 打开已有会话，并定位到当前版本中的引用消息。链接使用浏览器保存的 Agent 凭据。首次打开可在设置中填入凭据，随后继续打开同一会话。</p>
+<p><strong>8090 错误页（2026-11-28）</strong>　21:21 单独重启 8090。三个日常入口均能加载统计，乱序响应和 503 恢复后的导出已用 Edge 验证。<a href="deploy.md#settings-reload-20261128">部署验收</a></p>
+<p><strong>8080 网页 Chat（2026-11-27）</strong>　原生 Chat 会将已确认完成的公开问答交给 Agent 的资料收录队列。网页同时核对引擎真实结束原因、最终公开文本和流结束信号。截断、取消、仅工具或仅推理的回合不会进入队列。工作树已通过两端定向回归，尚未部署。<a href="changelog.md#2026-11-27--网页-chat-确认完整问答">完成状态与兼容</a></p>
+<p><strong>8090 手动精简（2026-11-28）</strong>　新版设置页已上线。运行中的 sidecar 用兼容路径按每页最多 12 条预览，新版 sidecar 可用原生游标。六页核对 65 条全局长期记忆通过。<a href="changelog.md#2026-11-27--手动精简与旧长正文分类">精简规则</a> · <a href="deploy.md#settings-reload-20261128">兼容验证</a></p>
+<p><strong>8090 全局记忆（2026-11-28）</strong>　分类与搜索已部署。日常记忆页的 7 个分类、65 条全局记忆与 23 条会话记忆均已逐项核对。<a href="changelog.md#2026-11-27--8090-全局记忆分组">回归记录</a></p>
+<p><strong>2026-11-26 · 服务账号 MCP</strong>　账号页支持浏览器、密码、短信及服务 MCP 四种方式。16 项后端隔离测试通过。8095 按服务名请求 8090 打开盒马后，实机确认 Edge 窗口、专属资料与打开时间均正确。登录状态待使用者在站点确认。<a href="deploy.md#8090-服务账号">使用方法</a></p>
+<p><strong>8080 空闲首连（2026-11-26）</strong>　监听器监督自管 Agent sidecar，并按手机诊断号记录到首响应头的耗时。手机自然待机后的首次请求仍待现场对时核验。<a href="deploy.md#排查手机空闲后首次访问-8080">现场指标</a></p>
+<p><strong>8080 原生 Chat</strong>　HTTP MCP 工具目录后台刷新，页面和推理共享最近一次完整目录。隔离 stdio、HTTP 和聊天回归共 27 项通过。<a href="../docs/DETAILS.md#tools-from-mcp-servers">工具目录行为</a></p>
+<p><strong>8090 记忆整理（2026-11-26）</strong>　设置页已与 Agent sidecar 配套重启。线上验证了旧预览拒绝、有效预览应用和原请求重放，测试记忆已删除。<a href="deploy.md#2026-11-26-记忆整理上线验证">上线验证</a></p>
+<p>本机 8080 已实际运行引擎 0.1.67，Control 已激活 0.1.68。2026-11-26 通过一次真实推理请求验证了升级结果。</p>
+<blockquote>每次开工/收工<strong>覆盖重写</strong>。回答「我此刻在哪」，不是「发生过什么」（历史在 <code>changelog.md</code>）。</blockquote>
+<p><strong>当前游标（2026-11-26）</strong>　8090 概览能按实际下载字节显示引擎更新进度，重新打开后可接续观察。8080 输入框可直接选择 Chat 或 Agent，图片和 Agent 离线时会标出本条消息实际使用的 Chat 路由。两处均已用隔离浏览器回归。见<a href="changelog.md#2026-11-26--引擎更新进度与-8080-消息模式">验证与边界</a>。</p>
+<p><strong>同日已完成</strong>　8090 增加按服务选择登录方式的账号页。独立浏览器会话和 Secrets 凭据绑定已用临时账号验证。Windows 引擎停止、更新错误反馈、插件权限、定时任务、导航和语言修复见<a href="bugs.md#2026-11-26-本机-8090">排查记录</a>。操作步骤见<a href="deploy.md#8090-服务账号">服务账号</a>。</p>
+<p><strong>原有工作</strong>：<code>feat/strata-settings-embed</code> 分支上，Settings 页面（API 与 cron）收尾。 对应 <code>tracks.json</code> 的 <code>g-settings-now</code> 节点。</p>
+<p><strong>现在</strong>：</p>
+<ul><li>最近提交集中在 App Settings：API/cron 页、重启不阻塞、目录引用、插件/权限、工作区图片、agent session 删除。</li><li>工作区原有 152 条未提交状态：71 个已跟踪文件修改，另有大量未跟踪文件；范围横跨</li></ul>
+<p>  <code>apps/host</code>、<code>serve/web</code>、<code>strata_cli</code>、<code>strata_control</code>、<code>tools</code>。本次另新增 <code>DEVDOCS/</code> 与 <code>Makefile</code>。</p>
+<ul><li>工作区同时出现 shadcn/Radix/Tailwind 组件层（<code>apps/host/src/components/ui/</code>、<code>globals.css</code>、</li></ul>
+<p>  <code>serve/web/shadcn.css</code>）以及一批未跟踪的 Control 模块（<code>drafting*</code>、<code>dsv41*</code>、<code>intel_spec</code> 等）。</p>
+<ul><li>版本号处于不一致状态（<code>terms.md</code>）：<code>PRODUCT_VERSION = 0.2.9</code>，App/README 写 0.2.1。</li></ul>
+<p><strong>下一步（只承诺 1–2 步）</strong>：</p>
+<ol><li>确认 Settings 的最终范围（是否包含 API/cron 写操作、shadcn 是否成为唯一 UI 基础）。</li><li>在不动其他工作区文件的前提下，跑 <code>npm --prefix apps/host test</code> 和 <code>npm --prefix apps/host run typecheck</code>，</li></ol>
+<p>   记录真实结果；再按目录分组审查未提交改动。</p>
+<p><strong>阻塞 / 待确认</strong>：</p>
+<ul><li>Settings 范围与 shadcn 迁移目标：需要用户确认（ADR-006）。</li><li>未跟踪的 <code>drafting*</code> / <code>dsv41*</code> / <code>intel_spec</code> 等模块是否属于本次工作，还是其他工作流：需要用户确认。</li><li>当前机器上未运行 Terminal 测试和真实模型/GPU 验收；不能用历史记录代替。</li></ul>
+<p><strong>最近提交</strong>：<code>d61e2937</code> API 与 cron 设置页 · <code>8588cefb</code> 重启不阻塞 · <code>0a91520c</code> 目录引用 · <code>722a63c4</code> 插件/权限 · <code>78a1cb51</code> 工作区图片 · <code>e4ad76b0</code> 合并上游 main。</p>
+<blockquote>全貌见 <code>DEVDOCS/tracks.json</code>（<code>make dash</code> 生成看板 / <code>make view</code> 实时图）。</blockquote></div></div>
+<div id="view-doc-todo" class="view"><div class="wrap"><h2 class="sec">todo<a class="cite" onclick="cite('doc-todo')">¶</a></h2><h2 id="doc-todo-todo">TODO<a class="cite" onclick="cite('doc-todo-todo')" title="复制引用">¶</a></h2>
+<blockquote><code>[ ]</code> 待做 · <code>[x]</code> 完成 · <code>[~]</code> 进行中 · <code>[!]</code> 阻塞。<br>每个「先这样绕过去」的临时方案都要进「技术债」，否则会无声消失。</blockquote>
+<h3 id="doc-todo-进行中">进行中<a class="cite" onclick="cite('doc-todo-进行中')" title="复制引用">¶</a></h3>
+<ul><li>[~] <strong>Settings 页面收尾</strong>：API 与 cron 页面（<code>d61e2937</code>）、重启不阻塞（<code>8588cefb</code>）、</li></ul>
+<p>  目录引用（<code>0a91520c</code>）、插件/权限（<code>722a63c4</code>）。确认最终范围后补路由/权限测试。</p>
+<ul><li>[~] <strong>工作区变更分组</strong>：152 条未提交状态，横跨 GUI、<code>strata_cli/</code>、<code>strata_control/</code>、<code>serve/web/</code>、<code>tools/</code>。</li></ul>
+<p>  按「GUI / Terminal-Control / Web / Tools」分组审查，避免 <code>git add -A</code> 把无关改动混进提交。</p>
+<ul><li>[~] <strong>UI 组件层</strong>：工作区已有 shadcn/Radix/Tailwind 4 组件和 <code>globals.css</code>、<code>shadcn.css</code>；</li></ul>
+<p>  确认是否替换旧组件，再决定是否保留 <code>apps/host/src/components/ui.tsx</code> 与 legacy 样式。</p>
+<h3 id="doc-todo-待做--开发">待做 — 开发<a class="cite" onclick="cite('doc-todo-待做--开发')" title="复制引用">¶</a></h3>
+<ul><li>[ ] 跑测试并记录结果：<code>python -m pytest tests/terminal</code>、<code>npm --prefix apps/host test</code>、</li></ul>
+<p>  <code>python tools/test_setup_choices.py</code> 及相关 setup 测试。</p>
+<ul><li>[ ] 复核 <code>apps/host/tests/request-flow.test.mjs</code> 的 cancel 测试 flake（见 <code>bugs.md</code>）。</li><li>[ ] 复核 Metal <code>moe_mm_parity</code>：缺少 <code>mm_gu_42_16_64_16_2</code> 实例化（见 <code>bugs.md</code>）。</li><li>[ ] Windows owner transport 的 ACL / named pipe 方案（历史记录中的 known gap）。</li><li>[ ] 真实硬件验收：按 <code>docs/TEST_REQUESTS.md</code> 和 <code>docs/COMMUNITY_BENCHMARKS.md</code> 记录平台、驱动、模型、上下文。</li><li>[ ] HIP/RX 7000、Windows SYCL、macOS x86_64 的发布说明保持「未验证/不支持」的准确措辞。</li></ul>
+<h3 id="doc-todo-待做--文档与发布">待做 — 文档与发布<a class="cite" onclick="cite('doc-todo-待做--文档与发布')" title="复制引用">¶</a></h3>
+<ul><li>[x] 初始化 <code>DEVDOCS/</code> 并在 <code>AGENTS.md</code> 加指针。</li><li>[ ] 统一版本轴：Product / App / 引擎 / README / packaging 的数字关系写进 <code>terms.md</code> 和 release notes。</li><li>[ ] 更新 <code>README.md</code> 的版本行（当前写 0.2.1，工作区 <code>PRODUCT_VERSION</code> 是 0.2.9）。</li><li>[ ] 把 <code>docs/DEVELOPER_INTEGRATION_HANDOFF.md</code>、<code>docs/TERMINAL_IMPLEMENTATION_STATUS.md</code> 的</li></ul>
+<p>  historical 标记保持醒目；必要时迁到 <code>DEVDOCS/archive/</code> 或在 <code>docs/</code> 加索引。</p>
+<ul><li>[ ] 每次行为/默认值/契约变化时同步 <code>DEVDOCS/NOW.md</code>、<code>tracks.json</code>、<code>changelog.md</code> 和受影响的架构/部署/ADR。</li></ul>
+<h3 id="doc-todo-技术债">技术债<a class="cite" onclick="cite('doc-todo-技术债')" title="复制引用">¶</a></h3>
+<ul><li>[ ] <strong>版本命名债</strong>：六处版本数字并存，未解释各自轴（详见 <code>terms.md</code>）。</li><li>[ ] <strong>双文档根</strong>：<code>docs/</code>（用户）与 <code>DEVDOCS/</code>（开发者）并存，需要在 <code>README</code>/<code>AGENTS</code> 中持续说明分工。</li><li>[ ] <strong>历史文档路径</strong>：<code>docs/work/*</code> 含另一台机器的绝对路径，易被误用。</li><li>[ ] <strong>UI 测试 flake</strong>：<code>request-flow</code> 的 cancel 用例依赖 200ms 窗口，应该轮询状态而不是假设。</li><li>[ ] <strong>未提交大树</strong>：152 条状态长期留在工作区会增加冲突和误提交风险。</li><li>[ ] <strong>默认端口表述</strong>：源码 <code>--port 8095</code> 与用户入口 8080 需要在每处文档写清场景。</li></ul></div></div>
+<div id="view-doc-changelog" class="view"><div class="wrap"><h2 class="sec">changelog<a class="cite" onclick="cite('doc-changelog')">¶</a></h2><h2 id="doc-changelog-变更日志">变更日志<a class="cite" onclick="cite('doc-changelog-变更日志')" title="复制引用">¶</a></h2>
+<h3 id="doc-changelog-2026-11-30--8080-聊天支持-html-文档卡片和-csv-下载">2026-11-30 — 8080 聊天支持 HTML 文档卡片和 CSV 下载<a class="cite" onclick="cite('doc-changelog-2026-11-30--8080-聊天支持-html-文档卡片和-csv-下载')" title="复制引用">¶</a></h3>
+<p>刷新历史会话即可预览账单和下载 CSV。网页使用已有附件接口及浏览器保存的鉴权设置。HTML 预览在隔离的框架内运行。<a href="bugs.md#web-invoice-artifact">原会话核对</a></p>
+<h3 id="doc-changelog-2026-11-29--8080-聊天回复支持-latex">2026-11-29 — 8080 聊天回复支持 LaTeX<a class="cite" onclick="cite('doc-changelog-2026-11-29--8080-聊天回复支持-latex')" title="复制引用">¶</a></h3>
+<p>静态聊天页使用与桌面 App 同版本的 KaTeX 0.19.0，从当前入口加载脚本、样式和字体。已有会话刷新后使用新排版，Markdown 导出保留公式原文。<a href="bugs.md#agent-home-math-20261129">复现与验收</a></p>
+<p>&lt;a id=&quot;mcp-plugin-discovery&quot;&gt;&lt;/a&gt;</p>
+<h3 id="doc-changelog-2026-11-28--在插件页核对-mcp-工具目录">2026-11-28 — 在插件页核对 MCP 工具目录<a class="cite" onclick="cite('doc-changelog-2026-11-28--在插件页核对-mcp-工具目录')" title="复制引用">¶</a></h3>
+<p>设置页在每个已配置 MCP 服务旁显示 Agent 最近发现的工具数和实际启用数。关闭整个 MCP 插件后启用数为零。目录中无该服务的工具、旧版 Agent 未提供工具明细和接口读取失败各有提示。共享网关会自动加载配置变更。网关失联时 Agent 可能返回最近取得的目录。设置服务在启动时读取页面模板。新增配置行回归后，21 项设置页前端测试通过。</p>
+<h3 id="doc-changelog-2026-11-28--从-wiki-打开来源会话">2026-11-28 — 从 Wiki 打开来源会话<a class="cite" onclick="cite('doc-changelog-2026-11-28--从-wiki-打开来源会话')" title="复制引用">¶</a></h3>
+<p>8080 网页识别 <code>session</code> 和可选的 <code>message</code> 查询参数，通过已有的鉴权会话接口载入原对话。来源链接只触发历史读取。切换到 API key 设置时保留 URL，输入凭据后继续打开原会话。</p>
+<h3 id="doc-changelog-2026-11-28--修复设置页入口和错误导出">2026-11-28 — 修复设置页入口和错误导出<a class="cite" onclick="cite('doc-changelog-2026-11-28--修复设置页入口和错误导出')" title="复制引用">¶</a></h3>
+<p>设置页面从所在目录加载 API、样式和聊天附件。错误页只采用最近一次请求的结果，加载中禁用导出，失败时清空告警和统计。Edge 验证了三个入口、请求乱序、503 后的恢复，以及按当前筛选导出 JSON。20 项前端回归及 79 项设置服务相关测试通过。<a href="bugs.md#settings-errors-20261128">触发条件与复测</a></p>
+<p>在独立回环端口以实际设置服务和本地路由读取日常 Agent 的统计。三个入口首次打开和刷新共六轮，页面、样式、状态和错误接口共 24 个 HTTP 响应全部为 200，六轮均显示近 7 天 94 条记录。</p>
+<p>部署前发现日常 sidecar 忽略分页参数，导致手动精简原本返回 400。设置服务补齐旧版接口的续读方式后，81 项 Python、20 项前端回归通过。21:21 已仅重启 8090，从三个日常入口复测通过。<a href="deploy.md#settings-reload-20261128">部署和兼容性验收</a></p>
+<h3 id="doc-changelog-2026-11-27--网页-chat-确认完整问答">2026-11-27 — 网页 Chat 确认完整问答<a class="cite" onclick="cite('doc-changelog-2026-11-27--网页-chat-确认完整问答')" title="复制引用">¶</a></h3>
+<p>8080 原生 Chat 显式请求 <code>strata_web_turn_status</code>。引擎流在最终 chunk 中携带 <code>strata_turn_complete</code>，区分正常停止与协议中同样映射为 <code>stop</code> 的服务端取消。仅在模型产生最终公开文本且未发生取消、截断、待执行工具调用或工具轮次耗尽时确认完成。该网页请求把推理文本保留在独立字段。收到有效结束块和 <code>[DONE]</code> 后，网页随既有会话导入请求发送布尔值 <code>completed</code>。</p>
+<p>配套 Agent 将本次首次写入的问题、答复及收录登记放入同一 SQLite 事务。首次响应丢失后，重发原请求仍回到原会话。旧版导入和已有的部分答复继续作为历史消息，后续重发无法将它们转为完整来源。此流程不创建 Agent 任务。直接调用兼容推理 API 的其他客户端沿用原行为。</p>
+<p>隔离测试覆盖正常公开答复、中止、长度截断、工具末轮、仅推理、结束帧缺失、旧版本、重复导入，以及登记失败后回滚和重试。Chromium 通过真实 SSE 编码和 Agent HTTP 导入向临时 SQLite 写入正常、截断和引擎取消三个合成回合。三轮均保存历史，仅正常一轮入队，Agent 任务数为零。本次未部署。</p>
+<h3 id="doc-changelog-2026-11-27--手动精简与旧长正文分类">2026-11-27 — 手动精简与旧长正文分类<a class="cite" onclick="cite('doc-changelog-2026-11-27--手动精简与旧长正文分类')" title="复制引用">¶</a></h3>
+<p>「精简」按每页 12 条检查全局长期记忆。中英文短句和编号列表都能参与。模型给出后续事实的原文起点和小标题，设置页只接受在原文中唯一、顺序一致且各段最多 400 字的切分。每段可单独归入八个分类之一，建议缺失或无效的分段沿用原分类。新条目保留来源会话，人工确认后整批写入。遇到含糊的位置或超出单条输入上限，预览注明保留原文的数量。创建的分条与现有键重名时整批回滚。</p>
+<p>Agent 的全局长期记忆分页在首次请求固定上界，下一页可继续检查旧条目。此前超过 2,000 字的正文仅修改分类也会报长度错误，现可保留旧键、旧正文并更新分类。设置页 Python 测试 70 项、JavaScript 测试 13 项通过。隔离 HTTP 验证 12＋1 分页、重名回滚、同请求重试、拆分前后逐字一致和 2,753 字原文改类。390 像素浏览器验证预览、应用和翻页。本机模型用 5.9 秒将一条合成短句分成偏好、项目和环境三段，拼回的正文含标点与原文一致。本次未部署。</p>
+<h3 id="doc-changelog-2026-11-27--8090-全局记忆分组">2026-11-27 — 8090 全局记忆分组<a class="cite" onclick="cite('doc-changelog-2026-11-27--8090-全局记忆分组')" title="复制引用">¶</a></h3>
+<p>全局列表按分类展示，各组保留原有条目顺序。分类标题显示当前命中数，页签显示全局总数。搜索支持键、正文、分类原名和中文显示名，并可叠加分类下拉筛选。已有自定义分类沿用原名，缺少分类的条目归入「其他」。列表区分首次为空与筛选无匹配。单条操作及四种批量预览继续使用既有接口。</p>
+<p>本地设置页 Python 测试 67 项、JavaScript 测试 12 项全部通过。隔离 Chromium 在 360 像素宽度下展示长键、长正文、来源会话及长分类名，列表可视宽度与滚动宽度均为 282 像素。对合成数据执行保存和遗忘时，拦截的请求均指向所选条目。本次验证限于本地工作树。</p>
+<h3 id="doc-changelog-2026-11-26--从-mcp-打开设置页账号">2026-11-26 — 从 MCP 打开设置页账号<a class="cite" onclick="cite('doc-changelog-2026-11-26--从-mcp-打开设置页账号')" title="复制引用">¶</a></h3>
+<p>新增短信登录、目标服务 MCP 连接器和外部 Secrets 条目关联。密码与短信账号使用独立浏览器资料，打开阶段无需读取密码。账号后端 16 项隔离测试覆盖老库迁移、外部条目归属、浏览器启动与 MCP HTTP/SSE 调用。上线后按服务名打开盒马，实机核对对应 Edge 窗口，8090 的最近打开时间同步更新。<a href="deploy.md#8090-服务账号">账号设置</a></p>
+<h3 id="doc-changelog-2026-11-26--agent-sidecar-恢复和-8080-首响应观测">2026-11-26 — Agent sidecar 恢复和 8080 首响应观测<a class="cite" onclick="cite('doc-changelog-2026-11-26--agent-sidecar-恢复和-8080-首响应观测')" title="复制引用">¶</a></h3>
+<p>监听器监督自己启动的 sidecar，在进程退出后按退避重试，并对外部管理的实例保留原有所有权。过期的外部端口缓存可提前失效，已发送的请求不会因为恢复而重放。鉴权的 <code>/metrics</code> 在 <code>http_connections</code> 中给出接受连接数、发送首个响应头前关闭数、错误数及耗时分布。</p>
+<p>此前手机端曾分别出现 TCP 建连超时和代理返回 502。现场需将手机请求时间、所选入口与同一窗口内的服务日志和指标增量对时。本轮恢复测试运行在隔离监听器，线上服务仍使用原版本。</p>
+<p>子进程恢复、指标和分块 HTTP 请求回归共 28 项通过，Agent 仓的配套补丁另通过 5 项恢复测试。服务端扩展回归 372 项，368 通过、3 跳过、1 失败。失败项是 RX 6000 文案断言。独立导出已推送的 <code>fc99c4a6</code> 可通过，仅换入先前工作区的 <code>strata_control/engine_component.py</code> 即复现。该文件已声明有 RX 6000 包，测试仍要求“无现成包”的提示。</p>
+<p>在干净候选上运行服务端、指标、子进程恢复和分块 HTTP 回归，共 372 项，369 项通过、3 项跳过。配套部署模板另通过 5 项恢复回归。</p>
+<blockquote>新条目在最上方。三段式：完成 / 问题发现 / 待跟进。<br>只记项目事实变化；纯格式或机械重排不制造日志噪声。</blockquote>
+<h3 id="doc-changelog-2026-11-26--原生-chat-的-http-mcp-工具目录">2026-11-26 — 原生 Chat 的 HTTP MCP 工具目录<a class="cite" onclick="cite('doc-changelog-2026-11-26--原生-chat-的-http-mcp-工具目录')" title="复制引用">¶</a></h3>
+<p>8080 过去仅在连接时读取工具目录。现在每五秒后台重新读取，所有分页完成后才替换；临时故障期间仍提供上次完整目录。<a href="../docs/DETAILS.md#tools-from-mcp-servers">用户说明</a></p>
+<h3 id="doc-changelog-2026-11-26--记忆整理上线验证">2026-11-26 — 记忆整理上线验证<a class="cite" onclick="cite('doc-changelog-2026-11-26--记忆整理上线验证')" title="复制引用">¶</a></h3>
+<ul><li>本机从现有工作树和原配置加载 Strata <code>ef5665bf</code> 与 Agent <code>10e2dc5</code> 的配套改动。8080、8090、8099 重启后健康检查均为 200，Agent 数据库已迁至 v19。</li><li>通过 8099 编辑合成记忆后，8090 拒绝旧预览并保留新值。有效预览应用和重发均报告 <code>updated=1</code>，数据库只有一条成功回执，重发时 Wiki 修订数不变。清理后活跃记忆中无该测试条目。<a href="deploy.md#2026-11-26-记忆整理上线验证">上线验证</a></li><li>生产 8090 的 <code>/api/agent/memory/dream</code> 只读预览返回 HTTP 200。真实模型扫描 85 条记忆，89.3 秒生成 26 项建议并返回有效 <code>request_id</code>。这批建议均未应用。</li><li>最终回归重跑设置工具 85 项和更新 HTTP 1 项，Python 共 86/86 项通过。JS 表单 9/9 项通过，Ruff 检查通过。</li><li>仓内既有 BUG-001 的 UI 取消测试曾因固定等待而间歇失败，本次单独复跑通过一次，仍保留待复核。BUG-002 的 Apple Metal parity 仍待相应平台验证。</li></ul>
+<h3 id="doc-changelog-2026-11-26--8090-记忆整理">2026-11-26 — 8090 记忆整理<a class="cite" onclick="cite('doc-changelog-2026-11-26--8090-记忆整理')" title="复制引用">¶</a></h3>
+<ul><li>预览后被修改或删除的条目会触发整批冲突。浏览器重试沿用原请求 ID，已完成的批次直接返回原结果；分类索引刷新失败可单独恢复。</li><li>分类预览和刷新都精确识别全局长期索引 <code>index:memory-categories</code>。合并完全相同的记忆时只删除副本，应用前同时校验保留项。</li><li>设置页 Python 测试 67 项、账号和引擎设置测试 18 项、JS 表单测试 9 项通过。一次性 HTTP 服务和 SQLite 验证了预览过期、故障回滚、成功后重放及用户索引保留。</li><li>本次独立提交另在干净导出树中验证。该树的设置服务测试 44 项、浏览器表单回放测试 1 项通过。</li></ul>
+<h3 id="doc-changelog-2026-11-26--引擎更新进度与-8080-消息模式">2026-11-26 — 引擎更新进度与 8080 消息模式<a class="cite" onclick="cite('doc-changelog-2026-11-26--引擎更新进度与-8080-消息模式')" title="复制引用">¶</a></h3>
+<ul><li><strong>本机升级</strong>　签名更新将引擎从 0.1.56 升至 0.1.67，Control 从 0.1.56 升至 0.1.68。复核时发现配置已经切换，但守护程序此前拉起的旧引擎仍在 8080 服务。确认模型空闲后重启，运行进程及 API 均确认使用 0.1.67。生产模型成功生成 8 个 token，Agent 状态接口也返回 HTTP 200。</li><li><strong>试启动</strong>　更新器只在临时配置内关闭视觉、MCP 与 Agent 附加服务，保留鉴权和真实的单 token 生成探针，避免文本引擎自检还要等其他服务启动。</li></ul>
+<ul><li><strong>8090</strong>　概览从 <code>GET /api/engines/update/progress</code> 读取阶段。下载总量已知时显示已收字节折算的 MB、总 MB 与百分比；总量未知、校验、安装和重启时显示不定进度。下载达到 100% 后仍等待后续阶段，模型重启失败会展示原因。更新中的另一个标签或刷新后的页面沿用服务端状态。</li><li><strong>8080</strong>　输入框提供 Chat、Agent 两个选项。Chat 发往 <code>/v1/chat/completions</code>，Agent 创建 <code>/v1/agent/tasks</code> 并订阅任务事件。已有 Agent 偏好继续沿用；含图片或 Agent 不可用时，本条消息改走 Chat，条件恢复后可继续使用 Agent。文本文件可随 Agent 任务发送。</li><li><strong>验收</strong>　8090 设置表单 Node 回归 8 项通过，其中 4 项覆盖更新进度、超时、并发与重启失败。隔离 Chrome 验证下载、跨标签和刷新恢复，以及 375px 和中英文界面。8080 的隔离 Chrome 拦截 5 次发送请求，核对普通消息、文本文件、图片、服务离线与恢复时的实际路由，并验证发送中模式保持和键盘选择。真实 8080 已返回更新后的静态资源。</li></ul>
+<h3 id="doc-changelog-2026-11-26--8090-服务账号windows-引擎与设置表单">2026-11-26 — 8090 服务账号、Windows 引擎与设置表单<a class="cite" onclick="cite('doc-changelog-2026-11-26--8090-服务账号windows-引擎与设置表单')" title="复制引用">¶</a></h3>
+<h4 id="doc-changelog-完成">完成<a class="cite" onclick="cite('doc-changelog-完成')" title="复制引用">¶</a></h4>
+<ul><li>增加本机账号页，支持淘宝、盒马与自定义服务。用户可为每个账号选用专属浏览器会话或 Secrets MCP 凭据。受权工具通过主机 CLI 取得绑定。<a href="deploy.md#8090-服务账号">操作指引</a></li><li>引擎停止和更新处理 Windows 命令输出编码，按端口识别监听进程并报告失败。修复插件工具权限与定时任务的保存、读回，以及标签和语言刷新后的恢复。<a href="bugs.md#2026-11-26-本机-8090">排查记录</a></li><li>仅重载了本机 8090。浏览器走完 19 个导航，页面和请求均无报错。通过运行中的 8090 刷新引擎和查询签名源，返回引擎 0.1.56 → 0.1.67、Control 0.1.56 → 0.1.68。8080 模型进程持续运行，健康检查返回 200。真实升级留给用户在页面确认。</li><li>设置与账号 Python 回归 75 项、Strata MCP 隔离回归 47 项、设置表单 Node 回归 4 项通过。临时加密库与同站双账号浏览器端到端验收覆盖 27 次账号请求。</li></ul>
+<h4 id="doc-changelog-问题发现">问题发现<a class="cite" onclick="cite('doc-changelog-问题发现')" title="复制引用">¶</a></h4>
+<p>现有 Secrets 服务的 SSH/MCP 初始化实测约 25.6 秒，已超过原来的 20 秒总时限。握手上限改为 60 秒，每次工具操作单独计 20 秒。对现有服务仅查询了工具元数据。临时实例使用独立加密凭据库和本地模拟登录站，验证了留空保留原密码、重载与删除，以及同站两个浏览器账号重开后的会话隔离。</p>
+<h4 id="doc-changelog-待跟进">待跟进<a class="cite" onclick="cite('doc-changelog-待跟进')" title="复制引用">¶</a></h4>
+<p>真实站点登录由账号持有人在专属窗口内完成。历史单次引擎更新检查 HTTP 500 缺少堆栈，若重现需保留该请求的错误详情。</p>
+<h3 id="doc-changelog-2026-11-10--8080-monitor-撤掉-mcp-servers-卡片">2026-11-10 — 8080 Monitor 撤掉 MCP servers 卡片<a class="cite" onclick="cite('doc-changelog-2026-11-10--8080-monitor-撤掉-mcp-servers-卡片')" title="复制引用">¶</a></h3>
+<h4 id="doc-changelog-完成">完成<a class="cite" onclick="cite('doc-changelog-完成')" title="复制引用">¶</a></h4>
+<ul><li><code>serve/web/index.html</code> 移除 Monitor 标签页的 MCP servers 卡片；<code>serve/web/app.js</code> 不再在切到/停留 Monitor 时拉取 <code>/mcp</code>（Sampling 抽屉的「Use tools from MCP servers」开关保留，首次加载与打开抽屉时仍取 <code>/mcp</code>）。</li><li><code>serve/web/app.css</code> 清理卡片样式；<code>docs/DETAILS.md</code> 去掉「Monitor tab lists them」。</li><li>8080 实测：<code>#monitor</code> DOM 无 <code>mcp-card</code>/<code>mcp-list</code>，Monitor 文本无 MCP；<code>/mcp</code> 端点仍存在（无 key 返回 401），MCP 工具功能未动。</li></ul>
+<h4 id="doc-changelog-问题发现">问题发现<a class="cite" onclick="cite('doc-changelog-问题发现')" title="复制引用">¶</a></h4>
+<ul><li>无。</li></ul>
+<h4 id="doc-changelog-待跟进">待跟进<a class="cite" onclick="cite('doc-changelog-待跟进')" title="复制引用">¶</a></h4>
+<ul><li>无。</li></ul>
+<h3 id="doc-changelog-2026-11-08--errors-页-p2已中断分类趋势与告警">2026-11-08 — Errors 页 P2：已中断分类、趋势与告警<a class="cite" onclick="cite('doc-changelog-2026-11-08--errors-页-p2已中断分类趋势与告警')" title="复制引用">¶</a></h3>
+<h4 id="doc-changelog-完成">完成<a class="cite" onclick="cite('doc-changelog-完成')" title="复制引用">¶</a></h4>
+<ul><li>Errors 页新增「已中断」汇总/筛选与 14 天每日失败数；agent 返回 <code>trend</code> 与 <code>alert</code>，超阈值时显示提示。</li><li>刷新保留筛选、筛选时暂停自动刷新（P1 修复延续）。</li><li>线上 8090 验证：counts 含 interrupted 0；trend 14 天；alert last_24h 16 / threshold 30；分组/筛选/导出正常。</li></ul>
+<h4 id="doc-changelog-问题发现">问题发现<a class="cite" onclick="cite('doc-changelog-问题发现')" title="复制引用">¶</a></h4>
+<ul><li>重启期间轮询可能短暂命中旧 sidecar，出现不含新字段的响应；以新 sidecar 就绪后为准。</li></ul>
+<h4 id="doc-changelog-待跟进">待跟进<a class="cite" onclick="cite('doc-changelog-待跟进')" title="复制引用">¶</a></h4>
+<ul><li>可选：host 聚合、CSV 导出、趋势图；保留天数纳入设置页。</li></ul>
+<h3 id="doc-changelog-2026-11-08--errors-页-p1分组搜索导出">2026-11-08 — Errors 页 P1：分组、搜索、导出<a class="cite" onclick="cite('doc-changelog-2026-11-08--errors-页-p1分组搜索导出')" title="复制引用">¶</a></h3>
+<h4 id="doc-changelog-完成">完成<a class="cite" onclick="cite('doc-changelog-完成')" title="复制引用">¶</a></h4>
+<ul><li><code>tools/config_ui.html</code>：Errors 页增加 Top 16 错误分组按钮（kind · target · signature × count）、点击筛选、搜索框、清除筛选、导出 JSON；刷新保留筛选，筛选/搜索时暂停 10s 自动刷新。</li><li>配合 agent <code>/v1/agent/errors</code> 新增的 <code>groups</code> 与 item <code>signature</code> 字段。</li><li>预览 8097 + 线上 8090 验证：7 天 48 个分组、Top 16 展示；点击 <code>web_search · Bing 连接失败</code> 筛出 24/100 条；导出 JSON 含 counts/groups/items。</li></ul>
+<h4 id="doc-changelog-问题发现">问题发现<a class="cite" onclick="cite('doc-changelog-问题发现')" title="复制引用">¶</a></h4>
+<ul><li>自动刷新会重置筛选并重建分组 DOM，导致点击不稳定；已修。</li></ul>
+<h4 id="doc-changelog-待跟进">待跟进<a class="cite" onclick="cite('doc-changelog-待跟进')" title="复制引用">¶</a></h4>
+<ul><li>可选：按 host 聚合、CSV 导出、失败趋势小图。</li></ul>
+<h3 id="doc-changelog-2026-11-08--agent-sidecar-生命周期最新优先与孤儿清理">2026-11-08 — Agent sidecar 生命周期：最新优先与孤儿清理<a class="cite" onclick="cite('doc-changelog-2026-11-08--agent-sidecar-生命周期最新优先与孤儿清理')" title="复制引用">¶</a></h3>
+<h4 id="doc-changelog-完成">完成<a class="cite" onclick="cite('doc-changelog-完成')" title="复制引用">¶</a></h4>
+<ul><li><code>serve/lite_agent.py:_external_port()</code> 改为按 CreationDate 降序选最新 sidecar，避免孤儿抢到代理请求。</li><li><code>start()</code> 启动前清理 <code>--strata http://&lt;host&gt;:&lt;port&gt;/v1</code> 且父进程已消失的旧 sidecar（<code>taskkill /T /F</code>）。</li><li>2026-11-08 重启实测：旧 sidecar 55151 关闭，只保留 51586；8090 Errors API 正常（21/401/20）。</li></ul>
+<h4 id="doc-changelog-问题发现">问题发现<a class="cite" onclick="cite('doc-changelog-问题发现')" title="复制引用">¶</a></h4>
+<ul><li>force 停 Strata 不会触发 sidecar 优雅退出；启动清理可兜底，但 sidecar 自动重启仍未做。</li></ul>
+<h4 id="doc-changelog-待跟进">待跟进<a class="cite" onclick="cite('doc-changelog-待跟进')" title="复制引用">¶</a></h4>
+<ul><li>sidecar 自动重启/健康看护；MCP 子进程清理在 gateway 侧（lite-strata-agent 仓）。</li></ul>
+<h3 id="doc-changelog-2026-11-08--settings-新增-errors-页">2026-11-08 — Settings 新增 Errors 页<a class="cite" onclick="cite('doc-changelog-2026-11-08--settings-新增-errors-页')" title="复制引用">¶</a></h3>
+<h4 id="doc-changelog-完成">完成<a class="cite" onclick="cite('doc-changelog-完成')" title="复制引用">¶</a></h4>
+<ul><li><code>tools/strata_config_ui.py</code> 新增 <code>App.agent_errors</code> 与 <code>/api/errors</code>，代理 agent 的 <code>/v1/agent/errors</code>。</li><li><code>tools/config_ui.html</code> 新增 <strong>Errors</strong> 标签：失败任务 / 工具错误 / 设备操作失败，类型、时间窗、条数筛选，详情展开，中英文。</li><li>预览 8097 + 独立 8098 agent 端到端验证：全量 21 个失败任务 / 401 个工具错误 / 20 个设备失败；默认 7 天窗口 100 条。</li></ul>
+<h4 id="doc-changelog-问题发现">问题发现<a class="cite" onclick="cite('doc-changelog-问题发现')" title="复制引用">¶</a></h4>
+<ul><li>8090 在启动时读取 <code>config_ui.html</code> 模板，改完必须重启设置页；agent 侧新接口需重启 Strata 才会加载。</li><li>重启 Strata 后旧 agent sidecar（55151）成孤儿，<code>_external_agent_port</code> 按进程顺序选中旧进程导致新接口 404；已改为按 <code>CreationDate</code> 降序选最新 sidecar（49977）。</li></ul>
+<h4 id="doc-changelog-待跟进">待跟进<a class="cite" onclick="cite('doc-changelog-待跟进')" title="复制引用">¶</a></h4>
+<ul><li>已重启 8090 与 Strata 并线上复验；旧 sidecar 55151（PID 84188）仍在运行，可手动清理。</li></ul>
+<h3 id="doc-changelog-2026-11-05">2026-11-05<a class="cite" onclick="cite('doc-changelog-2026-11-05')" title="复制引用">¶</a></h3>
+<h4 id="doc-changelog-完成">完成<a class="cite" onclick="cite('doc-changelog-完成')" title="复制引用">¶</a></h4>
+<p><strong>GUI / Settings（分支 <code>feat/strata-settings-embed</code>）</strong></p>
+<ul><li><code>d61e2937</code> 增加 API 与 cron 设置页。</li><li><code>8588cefb</code> Settings 里的重启不再阻塞 Strata。</li><li><code>0a91520c</code> Access 设置增加目录引用。</li><li><code>722a63c4</code> Settings 支持插件与权限。</li><li><code>78a1cb51</code> web chat 加载本地工作区图片。</li><li><code>f3ebf77a</code> 8090 页面可删除 agent session 并渲染聊天图片。</li><li><code>c98a2f09</code> web composer 显示图片缩略图；<code>b338bbea</code> 渲染 Markdown 图片。</li><li><code>81790a83</code> 离线 Access 中掩码保存的 search key；<code>e6039108</code> 未运行模型时也能阅读 access scope。</li><li><code>87698035</code> 配置页名称从 Lumen 改为 Lum；<code>725d2738</code> 增加 host-folder 卡片与原生 Windows 文件夹选择器。</li><li><code>e4ad76b0</code> 把上游 Strata main（<code>9de04cd4</code>）合并进当前分支。</li></ul>
+<p><strong>Terminal / Control（主线近期提交）</strong></p>
+<ul><li><code>9de04cd4</code> Control 0.1.46.3：仅 Terminal/Control 的版本更新（引擎包不变）。</li><li><code>31ca248f</code> 修复后 SHA-256 错误的文件用普通文字说明；<code>63214a56</code> 每次 ranged 下载都校验，错误文件按块修复而不是删除。</li><li><code>86620837</code> AMD 未知 gfx 不再按版本选最新 HIP 构建；从 Windows 显示适配器读 gfx，按 GPU 名称选择并保留已安装变体。</li><li><code>cbfd5b92</code> 合并 0.2.1.2 引擎热修；<code>5b47f889</code>/<code>5db632e7</code>/<code>f5c4047e</code> 测试跟进。</li><li><code>dea6920b</code> Windows 上 hip-rdna3 + Strix Halo（gfx1151）默认不注册 expert arena；<code>strata.exe</code> 能找到 <code>rocm\bin</code>。</li><li><code>9e24f4ab</code> Control 0.1.46.2（仅 Terminal/Control）。</li><li><code>dcbaa992</code> <code>launch --plan</code> 不再把已存在的部件列为下载；draft layer / 图片读取器不计入错误位置。</li><li><code>79cb59c5</code> 更新器测试清理签名校验器残留。</li><li><code>ae456dfe</code> <code>iq_pack</code> 中断的 experts.bin 从下一层继续，已完成层落盘并校验。</li><li><code>176e11a5</code> <code>launch</code> 按相同模型/选项/电脑复用调优结果，<code>--retune</code> 重新测量。</li><li><code>5dc151d4</code> setup 第 6 步（packing/converting）显示进度，静默 30 秒后提示「仍在工作」。</li><li><code>0dbea601</code> 下载标签统计所有 shard 和图片读取器，使用 <code>--data-dir</code> 的目录。</li><li><code>3d5594d6</code> <code>launch --plan</code> 说明现有文件是什么模型，并列出将下载的内容和大小。</li></ul>
+<p><strong>开发者文档</strong></p>
+<ul><li>初始化 <code>DEVDOCS/</code>：入口、NOW、任务链、背景、架构、部署、ADR、术语、日志、todo、bugs、risks，</li></ul>
+<p>  以及可移植渲染脚本（<code>DEVDOCS/tools/</code>）。</p>
+<ul><li>在 <code>AGENTS.md</code> 增加指向 <code>DEVDOCS/DEVDOC.md</code> 的一行指针。</li></ul>
+<h4 id="doc-changelog-问题发现">问题发现<a class="cite" onclick="cite('doc-changelog-问题发现')" title="复制引用">¶</a></h4>
+<ul><li>工作区有 <strong>152 条未提交状态</strong>（71 个已跟踪文件修改 + 大量未跟踪文件），横跨 GUI、<code>strata_cli/</code>、</li></ul>
+<p>  <code>strata_control/</code>、<code>serve/web/</code> 和 <code>tools/</code>。这是一次大范围变更，提交前需要分组审查。</p>
+<ul><li>版本号不一致：<code>PRODUCT_VERSION = 0.2.9</code>（工作区）、<code>Cargo.toml = 0.2.1</code>、<code>README = 0.2.1</code>、</li></ul>
+<p>  <code>VERSION = 0.1.55</code>、<code>CMakeLists.txt = 0.1.46.3</code>。可能是不同发布轴，但当前没有一处文档解释这个关系。</p>
+<ul><li><code>docs/work/IMPLEMENTATION_STATUS.md</code> 和 <code>docs/DEVELOPER_INTEGRATION_HANDOFF.md</code> 是历史记录，</li></ul>
+<p>  其中的绝对路径、测试数量和硬件结论不能直接当当前状态使用。</p>
+<ul><li>历史记录中有一个已存在的 UI 测试 flake：<code>apps/host/tests/request-flow.test.mjs</code> 的</li></ul>
+<p>  &quot;Serving cancellation stops active and queued demo requests&quot;（见 <code>bugs.md</code>）。</p>
+<ul><li>历史记录中 Metal <code>moe_mm_parity</code> 失败（缺少 <code>mm_gu_42_16_64_16_2</code> 实例化），标记为 open；</li></ul>
+<p>  当前分支未重新验证。</p>
+<h4 id="doc-changelog-待跟进">待跟进<a class="cite" onclick="cite('doc-changelog-待跟进')" title="复制引用">¶</a></h4>
+<ul><li>分组审查并提交工作区改动；先跑 <code>python -m pytest tests/terminal</code> 和 <code>npm --prefix apps/host test</code>。</li><li>确认 Settings 的最终范围、shadcn/Radix/Tailwind 组件层是否成为唯一 UI 基础（ADR-006）。</li><li>发布前统一版本轴并更新 <code>README.md</code>、<code>packaging/README.md</code> 和 release notes。</li><li>在真实硬件上复核 Metal <code>moe_mm_parity</code> 与 UI flake。</li><li>把 <code>docs/</code> 中与当前代码不一致的历史段落标注或迁移到 <code>DEVDOCS/archive/</code>。</li></ul></div></div>
+<div id="view-doc-bugs" class="view"><div class="wrap"><h2 class="sec">bugs<a class="cite" onclick="cite('doc-bugs')">¶</a></h2><h2 id="doc-bugs-bug-记录">Bug 记录<a class="cite" onclick="cite('doc-bugs-bug-记录')" title="复制引用">¶</a></h2>
+<blockquote>每个 bug：触发 → <strong>真相/误判</strong> → <strong>根因</strong> → 已做/状态。新问题置顶。<br>只写实际观察到的；没有复现的写「未复现」，不写「已修复」。</blockquote>
+<p>&lt;a id=&quot;web-invoice-artifact&quot;&gt;&lt;/a&gt;</p>
+<h3 id="doc-bugs-2026-11-30--8080-网页聊天直接显示账单文档标记">2026-11-30 · 8080 网页聊天直接显示账单文档标记<a class="cite" onclick="cite('doc-bugs-2026-11-30--8080-网页聊天直接显示账单文档标记')" title="复制引用">¶</a></h3>
+<p>在「OpenAI与Gemini十月十一月账单整理」中，浏览器能取到包含完整文档标记的回复。HTML 和 CSV 的鉴权附件请求均返回 200。原来的消息渲染器仅将图片附件转换成可视元素，HTML 标记进入普通段落，CSV 路径进入行内代码。</p>
+<p>完整的独占行 <code><span class="ref">[[lum-html:…]]</span></code> 现在按原位置显示文档按钮。点击后，浏览器用当前入口与 API key 读取文件，在隔离的 iframe 中预览。账单中的 <code>outputs/…csv</code> 路径可下载。代码示例保留原文，流式片段在标记闭合后生成按钮。关闭预览会中止仍在进行的请求。</p>
+<p>ego 从 8080 重开原对话并打开账单，页面包含 OpenAI、Google Gemini 和原文的打印控件。下载的 CSV 共 1,078 字节，与工作区原件逐字节相同。<code>lum.home/agent/</code> 的 390 像素视口内，预览宽 352 像素。另测缺失文档返回 404，关闭后可重新打开有效账单。13 项 Node 网页测试、4 项网页采样测试及 14 项 HTTP WebApp 测试通过。</p>
+<p>&lt;a id=&quot;agent-home-math-20261129&quot;&gt;&lt;/a&gt;</p>
+<h3 id="doc-bugs-2026-11-29--8080-聊天列表中露出公式源码">2026-11-29 · 8080 聊天列表中露出公式源码<a class="cite" onclick="cite('doc-bugs-2026-11-29--8080-聊天列表中露出公式源码')" title="复制引用">¶</a></h3>
+<p>原会话的消息包含完整美元定界符和 TeX 命令。8080 使用 <code>serve/web/app.js</code> 的 Markdown 解析器，该路径此前没有数学排版。静态页面接入同源 KaTeX，服务逐次从磁盘读取资源，刷新页面即可生效。</p>
+<p>8 项公式、3 项原有网页聊天和 14 项 HTTP WebApp 测试通过。Edge 在 <code>agent.home/</code>（1100 像素）和 <code>lum.home/agent/</code>（390 像素）重新打开并刷新原会话，两个入口的原列表公式均显示 ψ、根号和上标。</p>
+<h3 id="doc-bugs-2026-11-28--旧版-sidecar-的手动精简预览返回-400">2026-11-28 · 旧版 sidecar 的手动精简预览返回 400<a class="cite" onclick="cite('doc-bugs-2026-11-28--旧版-sidecar-的手动精简预览返回-400')" title="复制引用">¶</a></h3>
+<p>同一查询的普通列表与第一页请求都返回 HTTP 200，但旧版后端忽略分页参数，继续请求仍得到首 12 条。设置服务原先发现响应缺少游标字段便拒绝预览。现在它使用旧接口支持的全局清单，并以创建时间、ID 续读。分页中编辑和删除已读条目不会移动下一页起点。候选版连日常库六页读完 65 条，全局列表未混入会话记忆；上线后从日常入口点击「精简」，首屏预览扫描 11 条，返回下一页游标。<a href="deploy.md#settings-reload-20261128">部署验收</a></p>
+<p>&lt;a id=&quot;settings-errors-20261128&quot;&gt;&lt;/a&gt;</p>
+<h3 id="doc-bugs-2026-11-28--8090-路径别名和错误统计agent-bug-069-至-bug-071">2026-11-28 · 8090 路径别名和错误统计（Agent BUG-069 至 BUG-071）<a class="cite" onclick="cite('doc-bugs-2026-11-28--8090-路径别名和错误统计agent-bug-069-至-bug-071')" title="复制引用">¶</a></h3>
+<table><tr><th>缺陷</th><th>根因与修复</th><th>浏览器回归</th></tr><tr><td>从 <code>/settings/</code> 进入，状态和错误列表 404</td><td>设置页曾从站点根目录请求数据。API、样式表和附件现在都按入口目录定位。</td><td>路径别名、短域名和直连端口均验证打开和刷新，聊天图片能解码。</td></tr><tr><td>快速切换到 24 小时后仍显示 30 天的结果</td><td>较早的请求可能更晚结束。页面现在只接收最后一次请求，切换时清除旧结果。</td><td>延迟旧响应并让它成功或失败，两种情况下界面与下载内容均对应最后选定的窗口。</td></tr><tr><td>刷新失败时仍可导出旧告警</td><td>失败分支原来只清空明细和分组。页面与导出现在共用一次成功响应，刷新失败会清空统计和告警、禁用导出。</td><td>合成的 40 次错误触发告警，下一次读取返回 503 后告警消失；恢复成功后可按当前条件导出。</td></tr></table>
+<h3 id="doc-bugs-2026-11-26-记忆整理">2026-11-26 记忆整理<a class="cite" onclick="cite('doc-bugs-2026-11-26-记忆整理')" title="复制引用">¶</a></h3>
+<table><tr><th>Agent 记录</th><th>触发与影响</th><th>修复</th></tr><tr><td>BUG-059</td><td>预览删除后手工编辑该记忆，再应用会删掉新版内容。应用时曾重新按当前数据库生成操作。</td><td>保留四种预览的原始字段，交给 sidecar 在写入事务里校验。</td></tr><tr><td>BUG-060</td><td>刷新索引会把用户的 <code>index:reading</code> 书单覆盖成分类计数。旧匹配条件只检查 <code>index:</code> 前缀。</td><td>仅匹配全局长期的 <code>index:memory-categories</code>。创建时检查该键缺席，更新时校验原始快照。</td></tr><tr><td>BUG-061</td><td>合并两个完全相同的条目，保留项原文无需修改时，旧代码跳过整组。</td><td>预览只删除副本，应用时同时校验保留项。若组内有不同事实而合并结果仅复述保留项，维持原记录。</td></tr><tr><td>BUG-062</td><td>逐条提交在中途失败会留下部分结果，原预览重试又因首条已删而中断。</td><td>整批写入与回执在同一事务中提交。客户端重试携带原 ID。分类索引刷新失败时保留预览供重试。</td></tr></table>
+<h3 id="doc-bugs-2026-11-26-引擎更新与聊天模式">2026-11-26 引擎更新与聊天模式<a class="cite" onclick="cite('doc-bugs-2026-11-26-引擎更新与聊天模式')" title="复制引用">¶</a></h3>
+<h4 id="doc-bugs-bug-008-引擎更新期间看不到下载进度">BUG-008　引擎更新期间看不到下载进度<a class="cite" onclick="cite('doc-bugs-bug-008-引擎更新期间看不到下载进度')" title="复制引用">¶</a></h4>
+<p>旧页面在同步更新请求返回前只显示“正在更新”，刷新会丢失本页的等待状态。现在设置服务保存本次更新阶段，下载器上报实际接收字节数。查询中断后界面重新读取状态，避免重发升级请求。模拟传输验证了下载达到 100% 后继续校验和重启，以及重启失败时保留错误详情。</p>
+<h4 id="doc-bugs-bug-009-输入框模式在图片和离线时不能说明实际发送去向">BUG-009　输入框模式在图片和离线时不能说明实际发送去向<a class="cite" onclick="cite('doc-bugs-bug-009-输入框模式在图片和离线时不能说明实际发送去向')" title="复制引用">¶</a></h4>
+<p>旧单按钮显示当前选择的模式。用户选择 Agent 后，带图消息或 Agent 不可用时，实际发送会走 Chat。输入框现同时展示 Chat 与 Agent，按本条消息可用的路由选中；发送期间保持本轮选择。隔离浏览器验证了路由回退和恢复，原有浏览器偏好保留。</p>
+<h3 id="doc-bugs-2026-11-26-本机-8090">2026-11-26 本机 8090<a class="cite" onclick="cite('doc-bugs-2026-11-26-本机-8090')" title="复制引用">¶</a></h3>
+<h4 id="doc-bugs-bug-003-windows-上停止引擎失败">BUG-003　Windows 上停止引擎失败<a class="cite" onclick="cite('doc-bugs-bug-003-windows-上停止引擎失败')" title="复制引用">¶</a></h4>
+<p>中文 Windows 的 <code>netstat</code> 用 CP936 输出“活动连接”，Python 以 UTF-8 读取时发生子线程解码异常，<code>_port_pid()</code> 随后对空的 <code>stdout</code> 调用 <code>splitlines()</code>。8090 日志、原生命令输出及输出 GBK 字节的子进程均支持这一路径。现在保留可解析的 ASCII 端口与 PID，跳过 PID 0，并用 CIM 核对指定端口上的 Strata Python 服务进程。</p>
+<p>两个模型同时运行时，显式要求停止 B 原先也可能选中 MCP 跟踪的 A。现在优先采用指定端口，B 卸载失败会报告错误；临时测试覆盖了双模型。停止和更新遵守忙碌模型的拒绝，配置切换失败会恢复此前已停止的模型。</p>
+<p>引擎更新结果按 UTF-8 解析，CLI 错误和超时分别报告，界面区分签名源是否允许安装。本次查阅了真实签名版本清单。历史上一次 <code>/engines/check</code> 返回 500，缺少可归因的堆栈；Windows 停止路径的复现不能确定该 500 的原因。</p>
+<h4 id="doc-bugs-bug-004-编辑已有定时任务改变了调度规则">BUG-004　编辑已有定时任务改变了调度规则<a class="cite" onclick="cite('doc-bugs-bug-004-编辑已有定时任务改变了调度规则')" title="复制引用">¶</a></h4>
+<p>工作日 cron 表达式和固定间隔记录在编辑后可能变成单次任务，修改延时也可能沿用旧执行时间。表单现保留原始表达式、时区、固定间隔秒数和执行时间精度，只更新主动修改的值。用户选择改单次才清除周期。编辑延时提交绝对 <code>run_at</code>，兼容旧 sidecar。临时数据库回读验证了上述行为，并覆盖 webhook 的创建、编辑与暂停。</p>
+<h4 id="doc-bugs-bug-005-插件保存后显示默认权限空插件列表无法渲染">BUG-005　插件保存后显示默认权限；空插件列表无法渲染<a class="cite" onclick="cite('doc-bugs-bug-005-插件保存后显示默认权限空插件列表无法渲染')" title="复制引用">¶</a></h4>
+<p>旧 sidecar 保存响应缺少工具详情，重画表单时可能丢失原权限。8090 保留暂时未发现的已配置工具，保存只写一次，需要时补读一次完整目录。当服务不可用并返回空列表时，页面显示空状态，避免访问不存在的卡片。</p>
+<h4 id="doc-bugs-bug-006-刷新后丢失所选语言或标签">BUG-006　刷新后丢失所选语言或标签<a class="cite" onclick="cite('doc-bugs-bug-006-刷新后丢失所选语言或标签')" title="复制引用">¶</a></h4>
+<p>从 <code>?lang=zh</code> 切到英文，刷新会恢复中文；从 <code>?tab=cron</code> 切换到地点页后刷新仍回到定时任务页，直接打开 <code>#services</code> 曾显示概览。当前选择已同步到地址，刷新、浏览器前进/后退与旧标签链接均可定位正确页面。使用浏览器和只读接口回归了这些路径。</p>
+<h4 id="doc-bugs-bug-007-正常的-secrets-ssh-会话被报超时">BUG-007　正常的 Secrets SSH 会话被报超时<a class="cite" onclick="cite('doc-bugs-bug-007-正常的-secrets-ssh-会话被报超时')" title="复制引用">¶</a></h4>
+<p>本机 SSH 认证很快完成，首次建立远端会话并完成 MCP initialize 实测约 25.6 秒，超过原有的 20 秒总时限。握手与后续请求现分别计时，限时 60 秒和每次 20 秒。保存期间界面显示进度并禁用重复提交。超时结束子进程并反馈发生阶段，写请求不自动重放。用现有服务只读验证时，initialize 用时 25.64 秒，随后列出工具用时 0.016 秒。</p>
+<h3 id="doc-bugs-bug-002--metal-moe_mm_parity-缺少-kernel-实例化">BUG-002 — Metal <code>moe_mm_parity</code> 缺少 kernel 实例化<a class="cite" onclick="cite('doc-bugs-bug-002--metal-moe_mm_parity-缺少-kernel-实例化')" title="复制引用">¶</a></h3>
+<ul><li><strong>来源</strong>：<code>docs/work/IMPLEMENTATION_STATUS.md</code> §3.1（历史记录，2026-10，Apple M4）。</li><li><strong>触发</strong>：运行 Metal parity 测试 <code>moe_mm_parity</code>。</li><li><strong>现象</strong>：</li></ul>
+<p>  ``<code>text   mtl: no function mm_gu_42_16_64_16_2  Function mm_gu_42_16_64_16_2 was not found in the library   device Apple M4; Q2_0/Q2_0, T 256, 64 experts, tile TM 16 TN 64 TK 16 SG 2   exit=3   </code>``</p>
+<ul><li><strong>真相/误判</strong>：不是整个 Metal 后端坏了；其余 27/28 个 parity suite 通过，只有这个 MoE matmul 形状缺失。</li><li><strong>根因</strong>：<code>mm_gu_*</code> kernel 家族按 (format, M, N, K, SG) 模板化，Metal library 没有为</li></ul>
+<p>  (42 = Q2_0, 16, 64, 16, 2) 生成这个实例化。</p>
+<ul><li><strong>已做</strong>：记录在案；没有在代码里绕过，也没有把 suite 标成通过。</li><li><strong>状态</strong>：历史记录中为 <strong>open</strong>。当前分支（<code>feat/strata-settings-embed</code>）尚未重新运行 Metal parity；</li></ul>
+<p>  修复前不能声称 Q2_0 MoE 在 Metal 上完全支持。</p>
+<ul><li><strong>修复方向</strong>：在 Metal kernel 生成/编译列表中加入该实例化，或让测试请求的形状落在已生成集合内；</li></ul>
+<p>  修完必须重跑整个 parity suite，而不只是这一个用例。</p>
+<h3 id="doc-bugs-bug-001--ui-cancel-测试依赖时间窗口flake">BUG-001 — UI cancel 测试依赖时间窗口（flake）<a class="cite" onclick="cite('doc-bugs-bug-001--ui-cancel-测试依赖时间窗口flake')" title="复制引用">¶</a></h3>
+<ul><li><strong>来源</strong>：<code>docs/work/IMPLEMENTATION_STATUS.md</code> §1.14（历史记录）。</li><li><strong>触发</strong>：<code>apps/host/tests/request-flow.test.mjs</code> 的</li></ul>
+<p>  &quot;Serving cancellation stops active and queued demo requests&quot;。</p>
+<ul><li><strong>现象</strong>：该机器上 187 pass / 1 fail；断言是两次 chat stream 相隔 100 ms 启动、再等 100 ms 后</li></ul>
+<p>  <code>assert.ok(active)</code> 失败。</p>
+<ul><li><strong>真相/误判</strong>：不是产品 cancel 坏了。demo stream 约 26 ms 发一个 chunk，测试查看时第一个请求可能已经</li></ul>
+<p>  离开 <code>generating</code> 状态。</p>
+<ul><li><strong>根因</strong>：测试假设固定 200 ms 窗口内一定处于 active 状态，而流的推进速度取决于调度；这是测试竞态。</li><li><strong>已做</strong>：记录并确认是 pre-existing（stash 本轮唯一改动后仍是 187/1）。</li><li><strong>状态</strong>：历史记录中未修复；当前工作树未重新运行该测试。</li><li><strong>修复方向</strong>：轮询直到两个请求都进入目标状态（带 deadline），或让测试控制流的节奏；</li></ul>
+<p>  不要用更长的 sleep 掩盖。</p>
+<h3 id="doc-bugs-说明">说明<a class="cite" onclick="cite('doc-bugs-说明')" title="复制引用">¶</a></h3>
+<ul><li>当前工作区没有经过完整测试运行，因此这里不声称「没有其他 bug」。</li><li>版本号不一致（<code>terms.md</code>）是命名/发布债务，不是功能 bug。</li><li>发现新 bug 时：先写触发和现象，再区分「一开始以为是什么」与「真正坏在哪」，最后写已做和状态。</li></ul></div></div>
+<div id="view-doc-risks" class="view"><div class="wrap"><h2 class="sec">risks<a class="cite" onclick="cite('doc-risks')">¶</a></h2><h2 id="doc-risks-风险--未来可能坏">风险 — 未来可能坏<a class="cite" onclick="cite('doc-risks-风险--未来可能坏')" title="复制引用">¶</a></h2>
+<blockquote>还没坏（不是 bug）、没计划做（不是 todo），但压在某个可能崩的假设上。<br>每条：假设 / 触发条件 / 一旦成真的影响 / 依赖的 ADR / 缓解。</blockquote>
+<h3 id="doc-risks-r-007--152-条未提交状态在切换合并时丢失">R-007 — 152 条未提交状态在切换/合并时丢失<a class="cite" onclick="cite('doc-risks-r-007--152-条未提交状态在切换合并时丢失')" title="复制引用">¶</a></h3>
+<ul><li><strong>假设</strong>：当前工作区的大范围改动是用户有意保留的，不会在下次操作前丢失。</li><li><strong>触发</strong>：切换分支、<code>git stash</code>、<code>git clean</code>、或与上游合并时冲突。</li><li><strong>影响</strong>：GUI、Terminal/Control、Web、Tools 的未提交工作可能被覆盖或拆散；难以还原意图。</li><li><strong>依赖</strong>：ADR-006（Settings 范围未确认）。</li><li><strong>缓解</strong>：按目录分组审查并提交；提交前 <code>git diff</code> 逐块检查；不要用 <code>git add -A</code>（历史记录里已因此把测试需求</li></ul>
+<p>  写进产品 profile）。</p>
+<h3 id="doc-risks-r-006--历史文档被当作当前状态">R-006 — 历史文档被当作当前状态<a class="cite" onclick="cite('doc-risks-r-006--历史文档被当作当前状态')" title="复制引用">¶</a></h3>
+<ul><li><strong>假设</strong>：<code>docs/work/IMPLEMENTATION_STATUS.md</code>、<code>docs/DEVELOPER_INTEGRATION_HANDOFF.md</code>、</li></ul>
+<p>  <code>docs/TERMINAL_IMPLEMENTATION_STATUS.md</code> 只作证据，不直接指导当前操作。</p>
+<ul><li><strong>触发</strong>：新贡献者/agent 搜索到旧段落，照抄绝对路径、测试数量或硬件结论。</li><li><strong>影响</strong>：重复已解决的调查、在错误机器上跑命令、把已修复项当 open，或把历史 fixture 当真实测量。</li><li><strong>依赖</strong>：ADR-002（缺失/未验证必须标注）。</li><li><strong>缓解</strong>：三份文档已加 historical 标记；<code>DEVDOCS/</code> 的 <code>NOW.md</code> 和 <code>deploy.md</code> 明确指向当前文档；</li></ul>
+<p>  新结论只写进 <code>DEVDOCS/</code> 或 <code>docs/TERMINAL*.md</code>。</p>
+<h3 id="doc-risks-r-005--版本号不一致导致用户发布判断错误">R-005 — 版本号不一致导致用户/发布判断错误<a class="cite" onclick="cite('doc-risks-r-005--版本号不一致导致用户发布判断错误')" title="复制引用">¶</a></h3>
+<ul><li><strong>假设</strong>：Product 0.2.9、App 0.2.1、<code>VERSION</code> 0.1.55、CMake 0.1.46.3 是不同发布轴，发布流程能正确区分。</li><li><strong>触发</strong>：发布前一键改版本、CI 比较错误、用户按 README 0.2.1 判断功能。</li><li><strong>影响</strong>：更新器可能拒绝/接受错误版本；release notes 与安装包不一致；兼容性检查误判。</li><li><strong>依赖</strong>：ADR-005（打包/更新契约）。</li><li><strong>缓解</strong>：发布前按 <code>terms.md</code> 的版本表逐项确认；<code>tests/terminal/test_tuiqa_version.py</code> 只覆盖 Product/App 相等；</li></ul>
+<p>  在 CI 或发布脚本中增加版本轴检查。</p>
+<h3 id="doc-risks-r-004--未签名未公证产物被当作正式发布">R-004 — 未签名/未公证产物被当作正式发布<a class="cite" onclick="cite('doc-risks-r-004--未签名未公证产物被当作正式发布')" title="复制引用">¶</a></h3>
+<ul><li><strong>假设</strong>：Windows/macOS 安装包只在内部或测试渠道使用，不会作为正式 release 宣传。</li><li><strong>触发</strong>：直接把当前 DMG/EXE 上传到公开 release；用户遇到 SmartScreen 或 Gatekeeper 拦截。</li><li><strong>影响</strong>：用户无法安装、信任受损、可能被误认为恶意软件。</li><li><strong>依赖</strong>：ADR-005。</li><li><strong>缓解</strong>：发布说明明确「unsigned/unnotarized」；走 <code>packaging/mac/sign-and-notarize.sh</code> 和 Windows 签名流程；</li></ul>
+<p>  未签名的包不进入 stable feed。</p>
+<h3 id="doc-risks-r-003--真实硬件覆盖不足被误读为已支持">R-003 — 真实硬件覆盖不足被误读为「已支持」<a class="cite" onclick="cite('doc-risks-r-003--真实硬件覆盖不足被误读为已支持')" title="复制引用">¶</a></h3>
+<ul><li><strong>假设</strong>：<code>packaging/README.md</code> 的构建状态与「已测试」是两件事；未在真卡运行的平台不能声称支持。</li><li><strong>触发</strong>：HIP/RX 7000、Windows SYCL、某些 Linux 发行版、Windows owner ACL 等未验证路径被写进宣传。</li><li><strong>影响</strong>：用户按「支持」购买/安装后失败；issue 无法复现；维护者失去可信度。</li><li><strong>依赖</strong>：ADR-002。</li><li><strong>缓解</strong>：发布矩阵保留 <code>built but never run on real hardware</code> / <code>gated</code> / <code>unsupported</code> 的原文；</li></ul>
+<p>  新平台先在 <code>docs/TEST_REQUESTS.md</code> 征集硬件证据，再改状态。</p>
+<h3 id="doc-risks-r-002--settingsshadcn-迁移扩大范围">R-002 — Settings/shadcn 迁移扩大范围<a class="cite" onclick="cite('doc-risks-r-002--settingsshadcn-迁移扩大范围')" title="复制引用">¶</a></h3>
+<ul><li><strong>假设</strong>：当前 Settings 工作只影响 <code>apps/host</code>，不会改变默认路径或旧 UI 行为。</li><li><strong>触发</strong>：shadcn/Radix/Tailwind 4 组件替换旧样式，导致主题、本地化、可访问性或既有测试变化。</li><li><strong>影响</strong>：用户界面回归；<code>npm test</code>、<code>npm run typecheck</code>、对比度/动效脚本可能失败；发布延期。</li><li><strong>依赖</strong>：ADR-006（待确认）。</li><li><strong>缓解</strong>：先确认组件层范围；保留 legacy 样式直到迁移完成；每步跑 <code>npm test</code> 和视觉/对比度检查。</li></ul>
+<h3 id="doc-risks-r-001--严格离线模式不能阻止所有子进程联网">R-001 — 严格离线模式不能阻止所有子进程联网<a class="cite" onclick="cite('doc-risks-r-001--严格离线模式不能阻止所有子进程联网')" title="复制引用">¶</a></h3>
+<ul><li><strong>假设</strong>：用户理解「strict offline」是环境变量 + 预检，不是 OS 沙箱。</li><li><strong>触发</strong>：某个子进程忽略 <code>HF_HUB_OFFLINE</code>/<code>NO_PROXY</code> 等环境变量，直接打开 socket。</li><li><strong>影响</strong>：在承诺离线的场景下仍可能联网；隐私承诺受损。</li><li><strong>依赖</strong>：ADR-003。</li><li><strong>缓解</strong>：<code>strata_control/offline.py</code> 的 <code>limits()</code> 明确记录这个限制；验收要求做网络隔离运行；</li></ul>
+<p>  不要把「strict offline」写成「已阻止一切网络」。</p></div></div>
+    <span id="title" hidden></span><span id="dot" hidden></span><span id="ts" hidden></span>
+  </main>
+</div>
+<div id="toast">已复制引用</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script><script>try{mermaid.initialize({startOnLoad:false,securityLevel:"loose",theme:"neutral"});}catch(e){}</script>
+<script>
+
+const STC={done:['#aedcbb','#2e9e54'],now:['#fdf0cc','#dd9b00'],todo:['#eceff3','#9aa4b2'],blocked:['#fbe0e0','#d0463a'],superseded:['#e6e8ec','#aab2bd']};
+const LANE=['#2f6fed','#e0732f','#7b4bd6','#1f9e6e','#c0392b','#0c8ca8','#b8860b'];
+const SLAB={done:'完成',now:'进行中',todo:'待做',blocked:'阻塞',superseded:'已被取代'};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const $=id=>document.getElementById(id);
+let data=null,sel=null,lastRaw='',lastMenuH='',dragging=null;
+
+function topo(nodes){
+ const ids=new Set(nodes.map(n=>n.id)),indeg={},adj={},map={};
+ nodes.forEach(n=>{map[n.id]=n;indeg[n.id]=0;adj[n.id]=[];});
+ nodes.forEach(n=>(n.deps||[]).forEach(d=>{if(ids.has(d)){adj[d].push(n.id);indeg[n.id]++;}}));
+ const q=nodes.filter(n=>indeg[n.id]===0).map(n=>n.id),out=[];
+ while(q.length){const id=q.shift();out.push(id);adj[id].forEach(m=>{if(--indeg[m]===0)q.push(m);});}
+ nodes.forEach(n=>{if(out.indexOf(n.id)<0)out.push(n.id);});
+ return out.map(id=>map[id]);
+}
+const laneColor=(t,tracks)=>LANE[tracks.indexOf(t)%LANE.length];
+
+function menuHTML(n,tracks){
+ let h='<div class="bar">⠿ 拖拽移动<span class="x" onclick="hideMenu()">✕</span></div>';
+ h+='<h3>'+esc(n.title)+'</h3>';
+ h+='<span class="chip" style="background:'+(STC[n.status]?STC[n.status][0]:'#eee')+'">'+(SLAB[n.status]||n.status)+'</span>';
+ h+='<span class="chip" style="background:#fff;border-color:'+laneColor(n.track,tracks)+'">'+esc(data.tracks[n.track]||n.track)+(n.branch!=null?(' · 分支 '+esc(n.branch)):'')+'</span>';
+ if(n.supersedes) h+='<p class="muted">↺ 取代 '+esc(n.supersedes)+'(因基础假设变更)</p>';
+ if(n.note) h+='<p class="muted" style="font-style:italic;margin:.25rem 0">'+esc(n.note)+'</p>';
+ if(n.blocker) h+='<p>⛔ <b>卡在</b>:'+esc(n.blocker)+'</p>';
+ if(n.deps&&n.deps.length) h+='<p class="muted">依赖:'+esc(n.deps.join(', '))+'</p>';
+ const s=n.subtasks||[];
+ if(s.length){h+='<div class="muted" style="margin-top:.35rem">子任务 ('+s.filter(x=>x.status==='done').length+'/'+s.length+')</div>';
+   h+='<ul>'+s.map(x=>'<li class="st-'+(x.status||'todo')+'">'+esc(x.title||x)+'</li>').join('')+'</ul>';}
+ const lk=n.links||[]; if(lk.length) h+='<p class="muted">链接:'+lk.map(l=>'<span class="lk">'+esc(l)+'</span>').join('  ')+'</p>';
+ return h;
+}
+function hideMenu(){sel=null;lastMenuH='';$('menu').style.display='none';}
+function showMenu(id,clientX,clientY){
+ const n=(data.nodes||[]).find(x=>x.id===id);if(!n)return;sel=id;
+ const m=$('menu');m.innerHTML=menuHTML(n,Object.keys(data.tracks));lastMenuH=m.innerHTML;
+ const r=$('wrap').getBoundingClientRect();
+ let x=clientX-r.left+$('wrap').scrollLeft+14, y=clientY-r.top+$('wrap').scrollTop-6;
+ m.style.display='block';m.style.left=x+'px';m.style.top=Math.max(4,y)+'px';
+}
+function toggle(id,ev){ if(sel===id && $('menu').style.display==='block') hideMenu(); else showMenu(id,ev.clientX,ev.clientY); }
+
+function build(){
+ if(!data)return;
+ $('title').textContent=data.title?('· '+data.title):'';
+ const tracks=Object.keys(data.tracks), order=topo(data.nodes||[]);
+ const row={},byId={}; order.forEach((n,i)=>row[n.id]=i); (data.nodes||[]).forEach(n=>byId[n.id]=n);
+ // --- fork bubbles: allocate transient lanes (interval coloring), reused ---
+ const branches={};
+ order.forEach(n=>{ if(n.branch!=null){ (branches[n.branch]=branches[n.branch]||{track:n.track,rows:[]}).rows.push(row[n.id]); }});
+ const bIds=Object.keys(branches);
+ bIds.forEach(b=>{const r=branches[b].rows;branches[b].min=Math.min.apply(null,r);branches[b].max=Math.max.apply(null,r);});
+ // interval-color each track's OWN branches → local sub-lane (so a fork sits right next to its main line)
+ const trackLanes={};
+ tracks.forEach(t=>{ const bs=bIds.filter(b=>branches[b].track===t).sort((a,b)=>branches[a].min-branches[b].min);
+   const active=[]; let maxc=-1;
+   bs.forEach(b=>{const bb=branches[b];const used={};active.forEach(a=>{if(a.max>=bb.min)used[a.col]=1;});let c=0;while(used[c])c++;bb.localCol=c;active.push({max:bb.max,col:c});if(c>maxc)maxc=c;});
+   trackLanes[t]=maxc+1; });
+ // columns left→right: each track = its home column + its branch lanes, then the next track
+ const trackHome={}; let col=0;
+ tracks.forEach(t=>{ trackHome[t]=col; col+=1+trackLanes[t]; });
+ const NC=col;
+ const colOf=n=>(n.branch!=null ? trackHome[branches[n.branch].track]+1+branches[n.branch].localCol : trackHome[n.track]);
+ // milestones first → reserve a left margin for their tags so they don't overlap the graph
+ const MS=data.milestones||{}, PHASE=['#7a86a6','#7aa68f','#a6897a','#9a7aa6','#a69a7a'];
+ const msOrder=[]; order.forEach(n=>{ if(n.milestone!=null&&msOrder.indexOf(n.milestone)<0)msOrder.push(n.milestone); });
+ const msCol=m=>{const i=msOrder.indexOf(m);return (MS[m]&&MS[m].color)||PHASE[(i<0?0:i)%PHASE.length];};
+ const LM=msOrder.length?Math.max.apply(null,msOrder.map(m=>String((MS[m]&&MS[m].name)||m).length))*13+50:0;
+ const LW=48,RY0=96,RH=54, LX0=msOrder.length?(LM+24):46, GX=LX0+(NC-1)*LW, TX=GX+34;
+ const lx=t=>LX0+trackHome[t]*LW, cx=id=>LX0+colOf(byId[id])*LW, ny=id=>RY0+row[id]*RH;
+ const W=Math.max(TX+560,$('wrap').clientWidth-4), H=RY0+order.length*RH+24;
+ let s='<svg id="svg" width="'+W+'" height="'+H+'" font-family="-apple-system,system-ui,sans-serif">';
+ s+='<defs><marker id="mg" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#b6bdc9"/></marker></defs>';
+ order.forEach((n,i)=>{ if(i%2) s+='<rect x="0" y="'+(ny(n.id)-RH/2)+'" width="'+W+'" height="'+RH+'" fill="#eceff4" opacity="0.55"/>'; });
+ // milestone divider lines (git-tag style); tags live in the reserved left margin (no overlap with the chain)
+ msOrder.forEach(m=>{ const ns=order.filter(n=>n.milestone===m); if(!ns.length)return;
+   const yT=ny(ns[0].id)-RH/2+1, col=msCol(m), name=(MS[m]&&MS[m].name)||m;
+   s+='<line x1="'+(LX0-14)+'" y1="'+yT+'" x2="'+W+'" y2="'+yT+'" stroke="'+col+'" stroke-width="1.5" stroke-dasharray="6 4" opacity="0.4"/>';
+   s+='<rect x="6" y="'+(yT-9)+'" rx="3" width="'+(String(name).length*13+30)+'" height="18" fill="'+col+'"/>';
+   s+='<text x="12" y="'+(yT+4)+'" font-size="11.5" font-weight="700" fill="#fff">🏁 '+esc(name)+'</text>'; });
+ // home lane lines (per workflow, non-branch nodes)
+ tracks.forEach(t=>{ const ns=order.filter(n=>n.branch==null&&n.track===t); if(ns.length<2)return;
+   const x=lx(t); s+='<line x1="'+x+'" y1="'+ny(ns[0].id)+'" x2="'+x+'" y2="'+ny(ns[ns.length-1].id)+'" stroke="'+laneColor(t,tracks)+'" stroke-width="2.5" opacity="0.85"/>'; });
+ // branch lane lines (transient bubble lanes)
+ bIds.forEach(b=>{ const ns=order.filter(n=>n.branch===b); if(ns.length<1)return;
+   const x=LX0+(trackHome[branches[b].track]+1+branches[b].localCol)*LW,lc=laneColor(branches[b].track,tracks);
+   if(ns.length>1) s+='<line x1="'+x+'" y1="'+ny(ns[0].id)+'" x2="'+x+'" y2="'+ny(ns[ns.length-1].id)+'" stroke="'+lc+'" stroke-width="2" opacity="0.8"/>'; });
+ // dependency curves wherever columns differ (fork-out / merge-back / cross-track)
+ order.forEach(n=>(n.deps||[]).forEach(d=>{ const dn=byId[d]; if(!dn||colOf(dn)===colOf(n))return;
+   const x1=cx(d),y1=ny(d),x2=cx(n.id),y2=ny(n.id),my=(y1+y2)/2, fork=(dn.branch!=null||n.branch!=null);
+   s+='<path d="M'+x1+','+y1+' C'+x1+','+my+' '+x2+','+my+' '+x2+','+y2+'" fill="none" stroke="'+laneColor(dn.track,tracks)+'" stroke-width="'+(fork?3:2)+'" opacity="'+(fork?0.95:0.6)+'" marker-end="url(#mg)"/>'; }));
+ // supersede links: faint dashed ↺ arrow from the superseded node to its rework
+ order.forEach(n=>{ if(n.supersedes&&byId[n.supersedes]){ const o=byId[n.supersedes],x1=cx(o.id),y1=ny(o.id),x2=cx(n.id),y2=ny(n.id),my=(y1+y2)/2;
+   s+='<path d="M'+x1+','+y1+' C'+x1+','+my+' '+x2+','+my+' '+x2+','+y2+'" fill="none" stroke="#9aa4b2" stroke-width="1.6" stroke-dasharray="2 4" opacity="0.9" marker-end="url(#mg)"/>';
+   s+='<text x="'+((x1+x2)/2+4)+'" y="'+(my-3)+'" font-size="10.5" fill="#8a94a6">↺ 取代</text>'; }});
+ // workflow name at the top (root) of each home lane, angled like a branch tip
+ tracks.forEach(t=>{ const x=lx(t),lc=laneColor(t,tracks);
+   s+='<line x1="'+x+'" y1="'+(RY0-22)+'" x2="'+x+'" y2="'+(RY0-6)+'" stroke="'+lc+'" stroke-width="2.5"/>';
+   s+='<circle cx="'+x+'" cy="'+(RY0-22)+'" r="4.5" fill="'+lc+'"/>';
+   s+='<text x="'+(x+8)+'" y="'+(RY0-26)+'" transform="rotate(-28 '+(x+8)+' '+(RY0-26)+')" font-size="12.5" font-weight="700" fill="'+lc+'">'+esc(data.tracks[t])+'</text>'; });
+ // nodes + titles
+ order.forEach(n=>{ const x=cx(n.id),y=ny(n.id),c=STC[n.status]||STC.todo,lc=laneColor(n.track,tracks),isC=(n.status==='now'),SUP=(n.status==='superseded');
+   if(isC) s+='<circle cx="'+x+'" cy="'+y+'" r="12" fill="none" stroke="#e0a800" stroke-width="2.5"/>';
+   s+='<g style="cursor:pointer" onclick="toggle(\''+n.id+'\',event)">';
+   s+='<circle cx="'+x+'" cy="'+y+'" r="'+(isC?8:7)+'" fill="'+c[0]+'" stroke="'+(SUP?'#aab2bd':lc)+'" stroke-width="2.5"'+(SUP?' stroke-dasharray="3 2"':'')+'/>';
+   const sub=n.subtasks||[],done=sub.filter(t=>t.status==='done').length;
+   const gl=n.status==='done'?'✓':n.status==='now'?'▶':n.status==='blocked'?'⛔':SUP?'↺':'○';
+   const gc=n.status==='done'?'#2e9e54':n.status==='now'?'#dd9b00':n.status==='blocked'?'#d0463a':SUP?'#aab2bd':'#9aa4b2';
+   s+='<text x="'+TX+'" y="'+(y+5)+'" font-size="13.5" fill="'+(SUP?'#aab2bd':'#222')+'"'+(SUP?' text-decoration="line-through"':'')+'><tspan fill="'+gc+'" font-weight="700" text-decoration="none">'+gl+'</tspan>  ';
+   if(n.branch!=null) s+='<tspan fill="'+lc+'" font-weight="700" text-decoration="none">⑂ </tspan>';
+   s+=esc(n.title);
+   if(sub.length) s+='<tspan fill="#9aa4b2" font-size="11" text-decoration="none">  ['+done+'/'+sub.length+']</tspan>';
+   s+='</text>';
+   if(n.note) s+='<text x="'+TX+'" y="'+(y+21)+'" font-size="11" font-style="italic" fill="#9aa4b2">'+esc(n.note)+'</text>';
+   s+='</g>';
+ });
+ s+='</svg>';
+ $('svg').outerHTML=s;
+ // legend (left): workflows + node status
+ let lg='<h4>工作流</h4>'+tracks.map(t=>{const ns=(data.nodes||[]).filter(n=>n.track===t),done=ns.filter(n=>n.status==='done').length;
+   return '<div class="lg"><span class="sw" style="background:'+laneColor(t,tracks)+'"></span><span class="nm">'+esc(data.tracks[t])+'</span><span class="pg">'+done+'/'+ns.length+'</span></div>';}).join('');
+ const SROWS=[['done','✓','完成'],['now','▶','进行中 · NOW 游标'],['todo','○','待做'],['blocked','⛔','阻塞'],['superseded','↺','已取代(划掉)']];
+ lg+='<h4 style="margin-top:1.2rem">节点状态</h4>'+SROWS.map(function(r){const k=r[0],g=r[1],lab=r[2],c=STC[k],ring=k==='now'?';box-shadow:0 0 0 2px #e0a800':'';
+   return '<div class="lg"><span class="sw" style="border-radius:50%;background:'+c[0]+';border:1.6px solid '+c[1]+ring+'"></span><span class="nm"><b style="color:'+c[1]+'">'+g+'</b> '+lab+'</span></div>';}).join('');
+ lg+='<div class="lg" style="color:#8a94a6;font-size:.78rem;margin-top:.5rem">圆点填色=状态 · 描边=所属工作流 · 金圈=游标</div>';
+ lg+='<div class="lg" style="color:#8a94a6;font-size:.78rem">曲线=依赖;子任务 fork 分支泡再合回</div>';
+ lg+='<div class="lg" style="color:#8a94a6;font-size:.78rem">返工=分支绕过划掉的老节点,下游改连返工节点;↺虚线=取代</div>';
+ $('legend').innerHTML=lg;
+}
+
+(function(){const m=$('menu');
+ m.addEventListener('mousedown',e=>{ if(e.target.classList.contains('x')||e.target.classList.contains('lk'))return;
+   dragging={ox:e.clientX-m.offsetLeft,oy:e.clientY-m.offsetTop};e.preventDefault();});
+ document.addEventListener('mousemove',e=>{ if(!dragging)return; m.style.left=(e.clientX-dragging.ox)+'px';m.style.top=Math.max(4,e.clientY-dragging.oy)+'px';});
+ document.addEventListener('mouseup',()=>dragging=null);
+})();
+window.addEventListener('resize',()=>{if(data)build();});
+
+const DATA={"title": "Strata", "tracks": {"gui": "App / GUI", "term": "Terminal / Control", "engine": "Engine / Server", "docs": "Docs / Release"}, "milestones": {"M1": {"name": "0.2.x 当前版本", "color": "#7a86a6"}, "M2": {"name": "下一版本", "color": "#c9a227"}, "M3": {"name": "长期 / 待确认", "color": "#9b8bb4"}}, "nodes": [{"id": "web-invoice-artifact-20261130", "track": "gui", "milestone": "M1", "title": "8080 聊天打开账单文档、下载 CSV", "status": "done", "deps": [], "note": "ego 核对原会话、下载原件、路径前缀及窄屏，31 项回归通过。"}, {"id": "agent-home-math-20261129", "track": "gui", "milestone": "M1", "title": "网页聊天显示 LaTeX 公式", "status": "done", "deps": [], "note": "8080 静态页面接入与桌面 App 同版本的 KaTeX。已在两个日常入口刷新原会话验收。"}, {"id": "gui-settings-mcp-discovery-20261128", "track": "gui", "milestone": "M1", "title": "MCP 配置行显示 Agent 工具发现与启用数", "status": "done", "deps": [], "note": "工作树已实现，设置页 21 项前端回归通过。"}, {"id": "wiki-chat-link-20261128", "track": "gui", "milestone": "M1", "title": "从 Wiki 定位到原会话与消息", "status": "done", "deps": [], "note": "8080 网页复用鉴权会话详情，支持虚拟域名和 /agent/，可在设置输入凭据后继续打开。"}, {"id": "gui-settings-errors-20261128", "track": "gui", "milestone": "M1", "title": "修复 8090 的路径别名、时间窗切换和错误导出", "status": "done", "deps": [], "note": "已于 21:21 单独部署到日常 8090，路径别名、短域名与直连均通过，日常错误页已验证乱序、503 和恢复导出。"}, {"id": "engine-web-chat-complete-turn-20261127", "track": "engine", "milestone": "M1", "title": "网页 Chat 区分完整问答与部分历史", "status": "done", "deps": ["g-engine-progress-chat-mode-20261126"], "note": "工作树完成网页、引擎结束信号及配套 Agent 的原子导入。旧回合、取消、截断和无公开答复的回合不进收录队列。隔离回归通过，尚未部署。"}, {"id": "g-settings-memory-condense-pages-20261127", "track": "gui", "milestone": "M1", "title": "8090 分页精简与旧长正文分类", "status": "done", "deps": ["g-settings-memory-groups-20261127"], "note": "8090 已上线。旧 sidecar 的 65 条全局长期记忆六页读完，临时库验证本机模型拆分、批量应用、冲突和重放。支持原生游标的 sidecar 仍走原接口。"}, {"id": "g-settings-memory-groups-20261127", "track": "gui", "milestone": "M1", "title": "8090 全局记忆分组", "status": "done", "deps": ["g-settings-memory-20261126"], "note": "日常 8090 已上线，7 个分类、文本搜索和清除筛选已逐项比对；65 条全局记忆与 23 条会话记忆分别展示。"}, {"id": "g-account-open-mcp-20261126", "track": "gui", "milestone": "M1", "title": "从账号 MCP 打开已配置的服务", "status": "done", "deps": ["g-settings-accounts-20261126"], "note": "16 项账号后端隔离测试通过。专属 MCP 按服务名调用成功，本机 Edge 以对应资料打开盒马；密码和短信由用户在站点完成。"}, {"id": "engine-agent-idle-recovery-20261126", "track": "engine", "milestone": "M1", "title": "8080 首响应观测与托管 sidecar 恢复", "status": "now", "note": "隔离子进程验证本机恢复路径。待在手机自然静默窗口取得对应客户端和服务端时间。"}, {"id": "g-ui-foundation", "track": "gui", "milestone": "M1", "title": "Settings 基础：插件/权限、目录引用、重启不阻塞", "status": "done", "note": "722a63c4 · 0a91520c · 8588cefb", "subtasks": [{"title": "插件与权限页", "status": "done"}, {"title": "目录引用", "status": "done"}, {"title": "Settings 重启不阻塞", "status": "done"}]}, {"id": "g-settings-accounts-20261126", "track": "gui", "milestone": "M1", "title": "8090 服务账号与设置页故障修复", "status": "done", "deps": ["g-ui-foundation"], "note": "独立 profile 或 Secrets MCP 凭据由用户按服务选择。临时站点验证登录会话隔离与账号操作，Windows 引擎、插件和调度表单有独立复现。"}, {"id": "g-engine-progress-chat-mode-20261126", "track": "gui", "milestone": "M1", "title": "8090 引擎更新进度与 8080 Chat/Agent 选择", "status": "done", "deps": ["g-settings-accounts-20261126"], "note": "设置页按下载字节显示进度并可跨标签恢复。聊天输入框按当前图片与 Agent 可用性显示实际路由。两处已在隔离 Chrome 回归。"}, {"id": "engine-http-mcp-catalog-20261126", "track": "engine", "milestone": "M1", "title": "8080 原生 Chat 刷新 HTTP MCP 工具目录", "status": "done", "note": "新增与删除的工具在完整刷新后同步到 /mcp 和推理请求。已通过隔离回归。"}, {"id": "g-settings-memory-20261126", "track": "gui", "milestone": "M1", "title": "8090 记忆整理预览、分类索引与批量重试", "status": "done", "deps": ["g-engine-progress-chat-mode-20261126"], "note": "Agent BUG-059～062 已在两仓临时 HTTP 服务和 SQLite 联测。设置页 67 项、账号与引擎设置 18 项和表单 9 项通过。"}, {"id": "g-settings-now", "track": "gui", "milestone": "M1", "title": "Settings：API 与 cron 页面收尾", "status": "now", "deps": ["g-ui-foundation"], "note": "d61e2937 已提交；范围与写权限需确认", "subtasks": [{"title": "API 设置页", "status": "done"}, {"title": "cron 设置页", "status": "done"}, {"title": "路由/权限测试", "status": "todo"}, {"title": "最终范围确认", "status": "todo"}]}, {"id": "g-ui-layer", "track": "gui", "milestone": "M2", "title": "UI 组件层：shadcn/Radix/Tailwind 是否统一", "status": "todo", "deps": ["g-settings-now"], "note": "工作区已有 ui/、globals.css、shadcn.css；与 legacy ui.tsx 并存", "subtasks": [{"title": "对比旧组件与新组件", "status": "todo"}, {"title": "确认迁移范围", "status": "todo"}, {"title": "跑视觉/对比度/动效检查", "status": "todo"}]}, {"id": "t-control-release", "track": "term", "milestone": "M1", "title": "Control 0.1.46.3 与下载/launch 修复", "status": "done", "note": "9de04cd4 · 63214a56 · 86620837 · dcbaa992 · 176e11a5", "subtasks": [{"title": "ranged 下载逐段校验", "status": "done"}, {"title": "AMD 未知 gfx 选择", "status": "done"}, {"title": "launch plan 不再虚报下载", "status": "done"}, {"title": "复用调优结果", "status": "done"}]}, {"id": "t-worktree-triage", "track": "term", "milestone": "M2", "title": "Terminal/Control 工作区分组审查", "status": "todo", "deps": ["t-control-release"], "note": "71 个已跟踪文件修改，涉及 launch/control/serve-web", "subtasks": [{"title": "按目录分类", "status": "todo"}, {"title": "逐组跑相关测试", "status": "todo"}, {"title": "提交或丢弃", "status": "todo"}]}, {"id": "t-new-modules", "track": "term", "milestone": "M3", "title": "未跟踪模块确认：drafting / dsv41 / intel_spec", "status": "todo", "deps": ["t-worktree-triage"], "note": "未跟踪文件；是否属于本次工作需用户确认", "subtasks": [{"title": "确认来源与用途", "status": "todo"}, {"title": "补测试或移出工作区", "status": "todo"}]}, {"id": "e-engine-0146", "track": "engine", "milestone": "M1", "title": "引擎 0.1.46.x 与现有测试基线", "status": "done", "note": "CMake 0.1.46.3；Terminal/Server 测试基线见 docs/", "subtasks": [{"title": "引擎包 manifest schema 2", "status": "done"}, {"title": "serve 测试基线", "status": "done"}]}, {"id": "e-metal-moe", "track": "engine", "milestone": "M2", "title": "Metal moe_mm_parity 修复", "status": "blocked", "deps": ["e-engine-0146"], "blocker": "缺少 mm_gu_42_16_64_16_2 实例化；当前分支未复核", "note": "历史记录见 docs/work/IMPLEMENTATION_STATUS.md §3.1", "subtasks": [{"title": "在当前分支复现", "status": "todo"}, {"title": "补 kernel 实例化", "status": "todo"}, {"title": "重跑全部 parity suite", "status": "todo"}]}, {"id": "d-devdocs-init", "track": "docs", "milestone": "M1", "title": "初始化 DEVDOCS 与看板", "status": "done", "note": "2026-11-05：入口/NOW/tracks/背景/架构/部署/ADR/术语/日志/todo/bugs/risks", "subtasks": [{"title": "九件套与 tracks.json", "status": "done"}, {"title": "vendor 渲染脚本", "status": "done"}, {"title": "AGENTS.md 指针", "status": "done"}]}, {"id": "d-version-sync", "track": "docs", "milestone": "M2", "title": "统一版本轴与发布说明", "status": "todo", "deps": ["d-devdocs-init"], "note": "PRODUCT_VERSION 0.2.9 / App 0.2.1 / VERSION 0.1.55 / CMake 0.1.46.3", "subtasks": [{"title": "确认发布轴", "status": "todo"}, {"title": "更新 README 与 packaging", "status": "todo"}, {"title": "写 release notes", "status": "todo"}]}, {"id": "d-docs-triage", "track": "docs", "milestone": "M3", "title": "历史文档归档与索引", "status": "todo", "deps": ["d-devdocs-init"], "note": "docs/work/* 与历史 handoff 只作证据，避免被当当前状态", "subtasks": [{"title": "标注 historical", "status": "done"}, {"title": "必要时迁入 archive/", "status": "todo"}, {"title": "在 docs/ 加索引", "status": "todo"}]}, {"id": "g-settings-memory-deploy-20261126", "track": "gui", "milestone": "M1", "title": "8090 记忆整理上线验证", "status": "done", "deps": ["g-settings-memory-20261126"], "note": "8080、8090 和 8099 已配套重启。线上合成记忆验证过期预览拒绝，重复应用同一有效预览仅生成一条成功回执。测试记录已清理。"}]};
+data=DATA;
+function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('show',x.id==='view-'+v));
+  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('data-v')===v));
+  const m=document.querySelector('main');if(m)m.scrollTop=0;
+  if(v==='overview'&&data){setTimeout(()=>build(),10);}
+  if(window.mermaid){try{mermaid.run({querySelector:'#view-'+v+' .mermaid'});}catch(e){}}}
+function route(){let h=decodeURIComponent(location.hash.slice(1))||'overview';let el=document.getElementById(h);
+  if(el&&el.classList.contains('view')){showView(h.replace('view-',''));return;}
+  if(el){const view=el.closest('.view');if(view){showView(view.id.replace('view-',''));el.scrollIntoView();return;}}
+  showView(h);}
+window.addEventListener('hashchange',route);
+function cite(id){const url=location.href.split('#')[0]+'#'+id;try{navigator.clipboard.writeText(url);}catch(e){}
+  const el=document.getElementById(id),view=el&&el.closest('.view');if(view)showView(view.id.replace('view-',''));if(el)el.scrollIntoView();
+  const t=document.getElementById('toast');t.textContent='已复制引用: #'+id;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1200);}
+function zoomGraph(){document.querySelector('.graphbox').classList.toggle('full');setTimeout(()=>{if(data)build();},30);}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const g=document.querySelector('.graphbox');if(g&&g.classList.contains('full')){g.classList.remove('full');setTimeout(()=>{if(data)build();},30);}}});
+route();
+</script></body></html>
