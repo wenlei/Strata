@@ -1,0 +1,413 @@
+/*
+ * shadcn/ui visual layer for the standalone web page.
+ *
+ * Loads after tokens.css/components.css/app.css and remaps the `st-*` classes
+ * onto the same neutral shadcn theme used by apps/host. No build step.
+ */
+
+:root {
+  --sh-background: #ffffff;
+  --sh-foreground: #171927;
+  --sh-card: #ffffff;
+  --sh-muted: #f1f3fa;
+  --sh-muted-foreground: #6b7080;
+  --sh-border: #e2e5f0;
+  --sh-primary: #5661b8;
+  --sh-primary-2: #6d77c9;
+  --sh-primary-foreground: #ffffff;
+  --sh-secondary: #eef0f8;
+  --sh-secondary-foreground: #1f2335;
+  --sh-accent: #eef0fb;
+  --sh-accent-foreground: #3b4396;
+  --sh-destructive: #dc2626;
+  --sh-ring: #7c86d9;
+  --sh-radius: 10px;
+
+  --st-bg: var(--sh-muted);
+  --st-surface: var(--sh-card);
+  --st-surface-2: var(--sh-muted);
+  --st-line: var(--sh-border);
+  --st-line-soft: var(--sh-border);
+  --st-ink: var(--sh-foreground);
+  --st-ink-soft: var(--sh-foreground);
+  --st-ink-muted: var(--sh-muted-foreground);
+  --st-icon: var(--sh-muted-foreground);
+  --st-accent: var(--sh-primary);
+  --st-accent-hover: #4a55a6;
+  --st-accent-ink: #ffffff;
+  --st-accent-tint: var(--sh-accent);
+  --st-accent-text: #4b55a8;
+  --st-focus: var(--sh-ring);
+  --st-r-sm: 6px;
+  --st-r-md: 10px;
+  --st-r-lg: 14px;
+  --st-r-xl: 18px;
+  --st-r-pill: 9999px;
+  --st-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --st-fw-regular: 400;
+  --st-fw-medium: 500;
+  --st-fw-bold: 600;
+  --st-fw-black: 600;
+  --st-sh-card: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --st-sh-bar: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --st-sh-pop: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
+[data-theme="dark"] {
+  --sh-background: #0c0e16;
+  --sh-foreground: #f4f5fa;
+  --sh-card: #151827;
+  --sh-muted: #1d2132;
+  --sh-muted-foreground: #a1a5b3;
+  --sh-border: rgb(255 255 255 / 0.12);
+  --sh-primary: #a5b4fc;
+  --sh-primary-2: #818cf8;
+  --sh-primary-foreground: #1e1b4b;
+  --sh-secondary: #1d2132;
+  --sh-secondary-foreground: #f4f5fa;
+  --sh-accent: #232742;
+  --sh-accent-foreground: #c7d2fe;
+  --sh-destructive: #f87171;
+  --sh-ring: #8b9bff;
+
+  --st-bg: var(--sh-background);
+  --st-surface-2: var(--sh-muted);
+  --st-accent: var(--sh-primary);
+  --st-accent-hover: var(--sh-primary-2);
+  --st-accent-ink: #1e1b4b;
+  --st-accent-tint: rgb(165 180 252 / 0.14);
+  --st-accent-text: #c7d2fe;
+  --st-sh-card: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --st-sh-bar: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.4);
+  --st-sh-pop: 0 10px 15px -3px rgb(0 0 0 / 0.45), 0 4px 6px -4px rgb(0 0 0 / 0.45);
+}
+
+html,
+body {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--sh-card) 72%, var(--sh-accent)) 0%, var(--st-bg) 100%);
+  background-attachment: fixed;
+  color: var(--st-ink);
+  font-family: var(--st-font);
+}
+
+.st-header {
+  height: 56px;
+  padding: 0 20px;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--sh-card) 82%, var(--sh-accent)) 0%, var(--sh-card) 100%);
+  border-bottom: 1px solid var(--sh-border);
+}
+.st-header__brand {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.st-tabs {
+  gap: 2px;
+  padding: 4px;
+  background: var(--sh-muted);
+  border: 1px solid var(--sh-border);
+  border-radius: 10px;
+}
+.st-tab {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sh-muted-foreground);
+}
+.st-tab:hover {
+  color: var(--sh-foreground);
+}
+.st-tab[aria-selected="true"] {
+  background: linear-gradient(135deg, var(--sh-accent) 0%, color-mix(in oklab, var(--sh-accent) 55%, var(--sh-card)) 100%);
+  color: var(--sh-accent-foreground);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.st-pill {
+  height: 28px;
+  border-radius: 9999px;
+  border: 1px solid var(--sh-border);
+  background: var(--sh-card);
+  font-size: 12px;
+  font-weight: 500;
+}
+.st-pill[data-state="generating"] {
+  background: var(--st-accent-tint);
+  border-color: transparent;
+  color: var(--st-accent-text);
+}
+.st-pill[data-state="reading"] {
+  background: var(--st-info-tint);
+  border-color: transparent;
+  color: var(--st-info-text);
+}
+.st-pill[data-state="queued"] {
+  background: var(--st-warn-tint);
+  border-color: transparent;
+  color: var(--st-warn-text);
+}
+.st-pill[data-state="error"] {
+  background: var(--st-danger-tint);
+  border-color: transparent;
+  color: var(--st-danger-text);
+}
+
+.st-card {
+  background: var(--sh-card);
+  border: 1px solid var(--sh-border);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  padding: 20px;
+}
+
+.st-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 120ms, color 120ms, border-color 120ms;
+}
+.st-btn:active {
+  transform: none;
+}
+.st-btn--primary {
+  background: var(--sh-primary);
+  background-image: linear-gradient(135deg, var(--sh-primary) 0%, var(--sh-primary-2) 100%);
+  color: var(--sh-primary-foreground);
+  box-shadow: none;
+}
+.st-btn--primary:hover {
+  background: color-mix(in oklab, var(--sh-primary) 90%, transparent);
+}
+.st-btn--secondary {
+  background: var(--sh-background);
+  color: var(--sh-foreground);
+  border-color: var(--sh-border);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+.st-btn--secondary:hover {
+  background: var(--sh-accent);
+  color: var(--sh-accent-foreground);
+}
+.st-btn--danger {
+  background: color-mix(in oklab, var(--sh-destructive) 10%, transparent);
+  color: var(--sh-destructive);
+}
+.st-btn--icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--sh-muted-foreground);
+}
+.st-btn--icon:hover {
+  background: var(--sh-accent);
+  color: var(--sh-accent-foreground);
+}
+.st-btn:disabled {
+  opacity: 0.5;
+}
+
+.st-input {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--sh-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sh-foreground);
+  font-size: 14px;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+.st-input:focus {
+  border-color: var(--sh-ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--sh-ring) 40%, transparent);
+}
+textarea.st-input {
+  height: auto;
+  padding: 8px 12px;
+}
+
+.st-toggle {
+  width: 36px;
+  height: 20px;
+  background: var(--sh-muted);
+}
+.st-toggle::after {
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background: var(--sh-background);
+}
+.st-toggle[aria-checked="true"] {
+  background: var(--sh-primary);
+}
+.st-toggle[aria-checked="true"]::after {
+  transform: translateX(16px);
+}
+
+.st-slider {
+  accent-color: var(--sh-primary);
+}
+
+.st-progress {
+  height: 8px;
+  border: 0;
+  background: var(--sh-muted);
+  border-radius: 9999px;
+}
+.st-progress__bar {
+  background: var(--st-accent);
+}
+
+.st-table {
+  font-size: 14px;
+}
+.st-table th {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--sh-muted-foreground);
+  border-bottom: 1px solid var(--sh-border);
+}
+.st-table td {
+  color: var(--sh-foreground);
+  border-bottom: 1px solid var(--sh-border);
+}
+.st-table tr:hover td {
+  background: color-mix(in oklab, var(--sh-muted) 55%, transparent);
+}
+
+.st-badge {
+  height: 22px;
+  border-radius: 9999px;
+  border: 1px solid var(--sh-border);
+  background: var(--sh-secondary);
+  color: var(--sh-secondary-foreground);
+  font-size: 11px;
+  font-weight: 500;
+}
+.st-badge::before {
+  width: 6px;
+  height: 6px;
+}
+
+.st-msg--user .st-bubble {
+  background: var(--sh-primary);
+  background-image: linear-gradient(135deg, var(--sh-primary) 0%, var(--sh-primary-2) 100%);
+  color: var(--sh-primary-foreground);
+  border-bottom-right-radius: 6px;
+}
+.st-msg--assistant .st-bubble {
+  background: var(--sh-card);
+  border: 1px solid var(--sh-border);
+  border-bottom-left-radius: 6px;
+}
+.st-bubble {
+  color: var(--st-ink-soft);
+}
+
+.st-composer {
+  background: var(--sh-card);
+  background-image: linear-gradient(180deg, var(--sh-card) 0%, color-mix(in oklab, var(--sh-accent) 25%, var(--sh-card)) 100%);
+  border: 1px solid var(--sh-border);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+.st-composer:focus-within {
+  border-color: var(--sh-ring);
+}
+.st-composer textarea {
+  color: var(--sh-foreground);
+}
+.composer-wrap {
+  background: transparent;
+}
+.chat-empty__title {
+  font-size: 36px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.chat-empty__sub {
+  color: var(--sh-muted-foreground);
+}
+
+.chip {
+  height: 28px;
+  border-radius: 9999px;
+  border: 1px solid var(--sh-border);
+  background: var(--sh-muted);
+  color: var(--sh-muted-foreground);
+}
+
+.seg {
+  gap: 2px;
+  padding: 4px;
+  background: var(--sh-muted);
+  border: 1px solid var(--sh-border);
+  border-radius: 10px;
+}
+.seg button {
+  height: 30px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sh-muted-foreground);
+}
+.seg button[aria-checked="true"] {
+  background: var(--sh-card);
+  color: var(--sh-foreground);
+  font-weight: 500;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+.st-drawer {
+  background: var(--sh-card);
+  border-left: 1px solid var(--sh-border);
+}
+.st-drawer__head {
+  border-bottom: 1px solid var(--sh-border);
+}
+.scrim {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.card-title {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--sh-foreground);
+}
+
+@media (max-width: 640px) {
+  .st-header {
+    height: 52px;
+    padding: 0 12px;
+  }
+  .st-tab {
+    padding: 0 10px;
+  }
+  .chat {
+    padding: 20px 16px;
+  }
+  .composer-wrap {
+    padding: 0 12px 12px;
+  }
+}
+
+/* Agent chat: session rows need two lines, even though they also carry .st-btn */
+.session-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; height: auto;
+                padding: 10px 12px; text-align: left; }
+.session-item[data-current="true"] { border-color: var(--st-accent); background: var(--st-accent-tint); }
+.session-item strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                       font-size: 13px; font-weight: 500; }
+.session-item span { font-size: 11px; color: var(--st-ink-muted); }
+
+.session-list { min-width: 0; }
+.session-item { width: 100%; min-width: 0; box-sizing: border-box; }
+.session-item strong { display: block; }
+.st-drawer__body { overflow-x: hidden; }

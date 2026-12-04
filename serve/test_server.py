@@ -3366,8 +3366,12 @@ class WebApp(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertIn("text/html", ctype)
         self.assertIn(b"\"web/app.js\"", body)   # relative since #82 (works behind a path-prefixed proxy)
+        self.assertIn(b'href="web/katex.min.css"', body)
+        self.assertLess(body.index(b'src="web/katex.min.js"'), body.index(b'src="web/app.js"'))
         for path, want in (("/web/app.js", "javascript"), ("/web/app.css", "text/css"), ("/web/tokens.css", "text/css"),
-                           ("/web/components.css", "text/css"), ("/web/sprite.svg", "image/svg+xml")):
+                           ("/web/components.css", "text/css"), ("/web/sprite.svg", "image/svg+xml"),
+                           ("/web/katex.min.js", "javascript"), ("/web/katex.min.css", "text/css"),
+                           ("/fonts/KaTeX_Main-Regular.woff2", "font/woff2")):
             with self.subTest(path=path):
                 code, ctype, _ = self.get(path)
                 self.assertEqual(code, 200)

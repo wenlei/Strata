@@ -2,17 +2,22 @@ import { tr } from '../lib/i18n';
 /**
  * Strata primitives.
  *
- * These wrap the kit's own component classes (`st-*` from ui/components.css)
- * rather than inventing a parallel set, so the app and the design reference stay
- * the same system. Anything added here is a documented extension that only uses
- * kit tokens — see src/styles/app.css.
+ * Shadcn/ui components under the existing export names. The legacy `st-*`
+ * class names stay on the elements that still carry them so screen styles in
+ * the `legacy` CSS layer keep working while the app is migrated.
  */
-import { createContext, useContext, useCallback, useEffect, useId, useRef, useState, type AriaAttributes, type CSSProperties, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { cx, userError } from '../lib/format';
+import { createContext, useContext, useId, type AriaAttributes, type CSSProperties, type ReactNode } from 'react';
+import { cn } from 'cn';
+import { userError } from '../lib/format';
 import { plainFailure } from '../lib/plain-errors';
 import { dismissActionError, dismissToast, holdToast, releaseToast, useStore } from '../lib/store';
-import { isTopSurface, useSurfaceFocus } from '../lib/focus';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardHeader } from '@/components/ui/card';
+import { Dialog as DialogRoot, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Progress } from '@/components/ui/progress';
+import { Select as SelectRoot, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 /* -------------------------------------------------------------------- icon */
 export type IconName = 'pause' | 'play' | 'activity' | 'plus' | 'shield' | 'computer'
 // Authored for the shell: see docs/design-system-notes.md.
@@ -23,7 +28,7 @@ export function Icon({ name, size, className, style, }: {
     className?: string;
     style?: CSSProperties;
 }) {
-    return (<svg className={cx('st-icon', className)} style={{ width: size, height: size, ...style }} aria-hidden="true" focusable="false">
+    return (<svg className={cn('st-icon shrink-0', className)} style={{ width: size, height: size, ...style }} aria-hidden="true" focusable="false">
       <use href={`/icons/sprite.svg#i-${name}`}/>
     </svg>);
 }
@@ -42,12 +47,13 @@ type BtnProps = AriaAttributes & {
     onClick?: () => void;
     className?: string;
 };
+const buttonVariant = { primary: 'default', secondary: 'secondary', danger: 'destructive', ghost: 'ghost' } as const;
 export function Btn({ children, variant = 'secondary', size = 'md', icon, iconRight, block, title, disabled, active, type = 'button', onClick, className, ...aria }: BtnProps) {
-    return (<button {...aria} type={type} title={tr(title)} disabled={disabled} onClick={onClick} className={cx('st-btn', `st-btn--${variant}`, size === 'sm' && 'st-btn--sm', size === 'lg' && 'st-btn--lg', block && 'st-btn--block', active && 'st-btn--active', className)}>
+    return (<Button {...aria} type={type} title={tr(title)} disabled={disabled} onClick={onClick} variant={buttonVariant[variant]} size={size === 'sm' ? 'sm' : size === 'lg' ? 'lg' : 'default'} aria-pressed={active} className={cn('st-btn', `st-btn--${variant}`, size === 'sm' && 'st-btn--sm', size === 'lg' && 'st-btn--lg', block && 'st-btn--block w-full', active && 'st-btn--active bg-accent text-accent-foreground', className)}>
       {tr(icon ? <Icon name={icon}/> : null)}
       {tr(children)}
       {tr(iconRight ? <Icon name={iconRight}/> : null)}
-    </button>);
+    </Button>);
 }
 export function IconBtn({ name, title, onClick, disabled, active, size = 19, }: {
     name: IconName;
@@ -58,9 +64,9 @@ export function IconBtn({ name, title, onClick, disabled, active, size = 19, }: 
     active?: boolean;
     size?: number;
 }) {
-    return (<button type="button" className={cx('st-btn st-btn--icon', active && 'is-on')} aria-pressed={active} title={tr(title)} aria-label={tr(title)} onClick={onClick} disabled={disabled}>
+    return (<Button type="button" variant="ghost" size="icon" className={cn('st-btn st-btn--icon', active && 'is-on bg-accent text-accent-foreground')} aria-pressed={active} title={tr(title)} aria-label={tr(title)} onClick={onClick} disabled={disabled}>
       <Icon name={name} size={size}/>
-    </button>);
+    </Button>);
 }
 /* ------------------------------------------------------------------- panel */
 export function Panel({ children, className, pad, }: {
@@ -69,7 +75,7 @@ export function Panel({ children, className, pad, }: {
     pad?: boolean;
     accent?: boolean;
 }) {
-    return <section className={cx('st-card', !pad && 'st-card--flush', className)}>{tr(children)}</section>;
+    return <Card className={cn('st-card gap-0 rounded-xl py-0 shadow-sm', pad ? 'p-5' : 'st-card--flush overflow-hidden p-0', className)}>{tr(children)}</Card>;
 }
 export function PanelHead({ title, sub, right, icon, }: {
     title: ReactNode;
@@ -77,23 +83,23 @@ export function PanelHead({ title, sub, right, icon, }: {
     right?: ReactNode;
     icon?: IconName;
 }) {
-    return (<header className="st-card__head">
-      {tr(icon ? <Icon name={icon} size={18} className="st-card__headicon"/> : null)}
-      <div className="col" style={{ minWidth: 0, flex: 1 }}>
+    return (<CardHeader className="st-card__head flex flex-row items-center gap-3 space-y-0 border-b px-5 py-4">
+      {tr(icon ? <Icon name={icon} size={18} className="st-card__headicon text-muted-foreground"/> : null)}
+      <div className="col min-w-0 flex-1">
         {/* A real h3 so the document has an outline below the h2 section heads;
             styled exactly as before. */}
-        <h3 className="h4">{tr(title)}</h3>
-        {tr(sub ? <div className="small muted">{tr(sub)}</div> : null)}
+        <h3 className="h4 text-base leading-none font-semibold tracking-tight">{tr(title)}</h3>
+        {tr(sub ? <div className="small muted mt-1 text-sm text-muted-foreground">{tr(sub)}</div> : null)}
       </div>
       {tr(right)}
-    </header>);
+    </CardHeader>);
 }
 /* -------------------------------------------------------------------- pill */
 export function Pill({ children, tone = 'plain', dot, badge, className, }: {
     children: ReactNode;
     tone?: 'plain' | 'accent' | 'info' | 'warn' | 'danger';
     dot?: boolean;
-    /** `badge` renders the 24px badge treatment instead of the 30px status pill. */
+    /** `badge` renders the smaller badge treatment instead of the status pill. */
     badge?: boolean;
     className?: string;
 }) {
@@ -104,10 +110,17 @@ export function Pill({ children, tone = 'plain', dot, badge, className, }: {
         warn: badge ? 'st-badge--queued' : 'st-pill--warn',
         danger: badge ? 'st-badge--error' : 'st-pill--danger',
     }[tone];
-    return (<span className={cx(badge ? 'st-badge' : 'st-pill', toneClass, className)}>
-      {tr(dot && !badge ? <span className="st-pill__dot"/> : null)}
+    const toneStyle = {
+        plain: 'border-border bg-secondary/60 text-secondary-foreground',
+        accent: 'border-transparent bg-brand/10 text-brand',
+        info: 'border-transparent bg-sky-500/10 text-sky-700 dark:text-sky-300',
+        warn: 'border-transparent bg-amber-500/10 text-amber-700 dark:text-amber-300',
+        danger: 'border-transparent bg-destructive/10 text-destructive',
+    }[tone];
+    return (<Badge variant="outline" className={cn(badge ? 'st-badge' : 'st-pill', toneClass, toneStyle, 'h-[30px] gap-2 px-3 text-[13px] font-medium tabular-nums', badge && 'h-6 px-2 py-0 text-xs', className)}>
+      {tr(dot && !badge ? <span className="st-pill__dot size-2 rounded-full bg-current"/> : null)}
       {tr(children)}
-    </span>);
+    </Badge>);
 }
 /* --------------------------------------------------------------------- bar */
 export function Bar({ value, tone = 'accent', size, indeterminate, label = 'Progress', }: {
@@ -117,9 +130,13 @@ export function Bar({ value, tone = 'accent', size, indeterminate, label = 'Prog
     indeterminate?: boolean;
     label?: string;
 }) {
-    return (<div className={cx('st-progress', size === 'sm' && 'st-progress--sm', size === 'lg' && 'st-progress--lg', indeterminate && 'st-progress--indeterminate')} data-tone={tone === 'accent' ? undefined : tone} role="progressbar" aria-label={tr(label)} aria-valuenow={indeterminate ? undefined : Math.round(value)} aria-valuemin={0} aria-valuemax={100}>
-      <div className="st-progress__bar" style={{ width: `${Math.max(0, Math.min(100, value))}%` }}/>
-    </div>);
+    const toneStyle = {
+        accent: 'bg-brand',
+        info: 'bg-sky-500',
+        warn: 'bg-amber-500',
+        danger: 'bg-destructive',
+    }[tone];
+    return (<Progress value={indeterminate ? undefined : Math.max(0, Math.min(100, value))} data-tone={tone === 'accent' ? undefined : tone} aria-label={tr(label)} className={cn('st-progress h-2 rounded-full border-0 bg-secondary', size === 'sm' && 'st-progress--sm h-1.5', size === 'lg' && 'st-progress--lg h-3')} indicatorClassName={cn('st-progress__bar', toneStyle, indeterminate && 'w-1/3 animate-[strata-progress_1.2s_ease-in-out_infinite]')}/>);
 }
 /* ---------------------------------------------------------------- segments */
 export function Seg<T extends string>({ value, options, onChange, ariaLabel, panelId, }: {
@@ -137,8 +154,8 @@ export function Seg<T extends string>({ value, options, onChange, ariaLabel, pan
     /** Supply the associated panel ID for actual tabs; omit for segmented values. */
     panelId?: string;
 }) {
-    return (<div className="st-tabs" role={panelId ? 'tablist' : 'radiogroup'} aria-label={tr(ariaLabel)}>
-      {tr(options.map((o) => (<button key={o.value} type="button" role={panelId ? 'tab' : 'radio'} id={panelId ? `${panelId}-tab-${o.value}` : undefined} className="st-tab" aria-checked={panelId ? undefined : value === o.value} aria-selected={panelId ? value === o.value : undefined} aria-controls={panelId} disabled={o.disabled} tabIndex={value === o.value ? 0 : -1} onKeyDown={e => {
+    return (<div className="st-tabs inline-flex flex-wrap items-center gap-1 rounded-lg border bg-muted p-1" role={panelId ? 'tablist' : 'radiogroup'} aria-label={tr(ariaLabel)}>
+      {tr(options.map((o) => (<button key={o.value} type="button" role={panelId ? 'tab' : 'radio'} id={panelId ? `${panelId}-tab-${o.value}` : undefined} className={cn('st-tab inline-flex h-8 items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50', value === o.value && 'bg-background text-foreground shadow-sm')} aria-checked={panelId ? undefined : value === o.value} aria-selected={panelId ? value === o.value : undefined} aria-controls={panelId} disabled={o.disabled} tabIndex={value === o.value ? 0 : -1} onKeyDown={e => {
                 if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key))
                     return;
                 e.preventDefault();
@@ -164,14 +181,14 @@ export function Steps({ steps, current }: {
     steps: StepDef[];
     current: number;
 }) {
-    return (<div className="setup-progress"><p className="steps-current small">{tr("Step ")}{tr(current)}{tr(" of ")}{tr(steps.length)} · {tr(steps.find(s => s.n === current)?.label)}</p><div className="steps" role="list" aria-label={tr("Setup progress")}>
+    return (<div className="setup-progress"><p className="steps-current small text-xs text-muted-foreground">{tr("Step ")}{tr(current)}{tr(" of ")}{tr(steps.length)} · {tr(steps.find(s => s.n === current)?.label)}</p><div className="steps flex flex-wrap gap-1.5" role="list" aria-label={tr("Setup progress")}>
       {tr(steps.map((s) => {
             const state = s.n < current ? 'done' : s.n === current ? 'active' : 'todo';
-            return (<div key={s.n} className="step" data-state={state} role="listitem" 
+            return (<div key={s.n} className={cn('step flex items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground', state === 'active' && 'bg-secondary font-medium text-foreground')} data-state={state} role="listitem" 
             /* Omitted rather than "false" when not current: the attribute is
                supposed to mark one thing, and a query for it should find one. */
             aria-current={state === 'active' ? 'step' : undefined}>
-            <span className="step__n">{tr(s.n)}</span>
+            <span className="step__n font-medium tabular-nums">{tr(s.n)}</span>
             <span>·</span>
             <span>{tr(s.label)}</span>
           </div>);
@@ -194,28 +211,19 @@ export function Field({ label, hint, impact, children, wide, }: {
 }) {
     const id = useId();
     return (<FieldContext.Provider value={{ label: `${id}-label`, description: hint || impact ? `${id}-description` : undefined }}>
-    <div className="field" role="group" aria-labelledby={`${id}-label`}>
-      <div className="field__main">
-        <div className="field__label" id={`${id}-label`}>{tr(label)}</div>
+    <div className="field flex flex-wrap items-center gap-4 border-t py-3 first:border-t-0" role="group" aria-labelledby={`${id}-label`}>
+      <div className="field__main min-w-0 flex-1">
+        <div className="field__label text-sm font-medium" id={`${id}-label`}>{tr(label)}</div>
         <div id={`${id}-description`}>
-          {tr(hint ? <div className="field__hint">{tr(hint)}</div> : null)}
-          {tr(impact ? <div className="field__impact">{tr(impact)}</div> : null)}
+          {tr(hint ? <div className="field__hint mt-1 text-sm text-muted-foreground">{tr(hint)}</div> : null)}
+          {tr(impact ? <div className="field__impact mt-1 text-xs text-muted-foreground">{tr(impact)}</div> : null)}
         </div>
       </div>
-      <div className={cx('field__control', wide && 'field__control--wide')}>{tr(children)}</div>
+      <div className={cn('field__control w-full sm:w-[260px]', wide && 'field__control--wide sm:w-[360px]')}>{tr(children)}</div>
     </div>
     </FieldContext.Provider>);
 }
-/**
- * A listbox styled as a Strata field.
- *
- * This replaces a native `<select>`, whose popup the OS draws — on macOS a dark
- * system menu with a blue highlight, which shared nothing with the rest of the
- * app. Owning the popup means owning the whole interaction, so this implements
- * the full combobox pattern: focus stays on the trigger with
- * `aria-activedescendant` tracking the highlighted option, and the popup renders
- * through a portal so it can never end up nested inside another glass surface.
- */
+const EMPTY_SELECT_VALUE = '__strata_empty__';
 export function Select<T extends string>({ value, valueSuffix, options, onChange, ariaLabel, disabled = false, menuSize = 'standard', menuMinWidth, menuWidth, menuClassName, optionIcon, singleLine = false, translateLabels = true, }: {
     value: T;
     valueSuffix?: ReactNode;
@@ -240,148 +248,19 @@ export function Select<T extends string>({ value, valueSuffix, options, onChange
     singleLine?: boolean;
 }) {
     const field = useContext(FieldContext);
-    const listId = useId();
-    const triggerRef = useRef<HTMLButtonElement>(null);
-    const popupRef = useRef<HTMLDivElement>(null);
-    const [open, setOpen] = useState(false);
-    const [placed, setPlaced] = useState<{
-        left: number;
-        top: number;
-        width: number;
-        up: boolean;
-    } | null>(null);
-    const [cursor, setCursor] = useState(0);
-    const [typed, setTyped] = useState('');
     const current = options.find((o) => o.value === value);
     const optionLabel = (label: string) => translateLabels ? tr(label) : label;
-    const close = useCallback((refocus = true) => {
-        setOpen(false);
-        setTyped('');
-        if (refocus)
-            triggerRef.current?.focus();
-    }, []);
-    const openMenu = useCallback(() => {
-        const el = triggerRef.current;
-        if (!el)
-            return;
-        const r = el.getBoundingClientRect();
-        const height = Math.min(320, options.length * (menuSize === 'comfortable' ? 52 : 38) + 12);
-        const below = window.innerHeight - r.bottom;
-        // Flip above the trigger when there is more room there than below.
-        const up = below < height + 12 && r.top > below;
-        const width = Math.min(menuWidth ?? Math.max(r.width, menuMinWidth ?? (menuSize === 'comfortable' ? 340 : 180)), window.innerWidth - 24);
-        setPlaced({ left: Math.max(12, Math.min(r.left, window.innerWidth - width - 12)), top: up ? r.top - 6 : r.bottom + 6, width, up });
-        setCursor(Math.max(0, options.findIndex((o) => o.value === value)));
-        setOpen(true);
-    }, [options, value, menuSize, menuMinWidth, menuWidth]);
-    // The popup is fixed-positioned, so it has to follow its trigger.
-    useEffect(() => {
-        if (!open)
-            return undefined;
-        const reposition = () => {
-            const el = triggerRef.current;
-            if (!el)
-                return;
-            const r = el.getBoundingClientRect();
-            const height = popupRef.current?.offsetHeight ?? Math.min(320, options.length * (menuSize === 'comfortable' ? 52 : 38) + 12);
-            const below = window.innerHeight - r.bottom;
-            const up = below < height + 12 && r.top > below;
-            const width = Math.min(menuWidth ?? Math.max(r.width, menuMinWidth ?? (menuSize === 'comfortable' ? 340 : 180)), window.innerWidth - 24);
-            setPlaced({ left: Math.max(12, Math.min(r.left, window.innerWidth - width - 12)), top: up ? r.top - 6 : r.bottom + 6, width, up });
-        };
-        const onDocDown = (e: PointerEvent) => {
-            if (!triggerRef.current?.contains(e.target as Node) && !popupRef.current?.contains(e.target as Node))
-                close(false);
-        };
-        window.addEventListener('scroll', reposition, true);
-        window.addEventListener('resize', reposition);
-        document.addEventListener('pointerdown', onDocDown, true);
-        return () => {
-            window.removeEventListener('scroll', reposition, true);
-            window.removeEventListener('resize', reposition);
-            document.removeEventListener('pointerdown', onDocDown, true);
-        };
-    }, [open, options.length, close, menuSize, menuMinWidth, menuWidth]);
-    useEffect(() => {
-        if (open)
-            document.getElementById(`${listId}-${cursor}`)?.scrollIntoView({ block: 'nearest' });
-    }, [open, cursor, listId]);
-    function onKeyDown(e: React.KeyboardEvent) {
-        if (!open) {
-            if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                openMenu();
-            }
-            return;
-        }
-        switch (e.key) {
-            case 'Escape':
-                e.preventDefault();
-                e.stopPropagation();
-                close();
-                break;
-            case 'ArrowDown':
-                e.preventDefault();
-                setCursor((c) => (c + 1) % options.length);
-                break;
-            case 'ArrowUp':
-                e.preventDefault();
-                setCursor((c) => (c - 1 + options.length) % options.length);
-                break;
-            case 'Home':
-                e.preventDefault();
-                setCursor(0);
-                break;
-            case 'End':
-                e.preventDefault();
-                setCursor(options.length - 1);
-                break;
-            case 'Enter':
-            case ' ':
-                e.preventDefault();
-                if (!options[cursor].disabled)
-                    onChange(options[cursor].value);
-                close();
-                break;
-            case 'Tab':
-                close(false);
-                break;
-            default: {
-                // Typeahead: consecutive letters narrow the match, as a native select does.
-                if (e.key.length !== 1 || !/\S/.test(e.key))
-                    return;
-                const next = typed + e.key.toLowerCase();
-                const from = next.length === 1 ? cursor + 1 : cursor;
-                const ordered = [...options.slice(from), ...options.slice(0, from)];
-                const hit = ordered.find((o) => optionLabel(o.label).toLowerCase().startsWith(next));
-                const restart = !hit && next.length > 1 ? options.find((o) => optionLabel(o.label).toLowerCase().startsWith(e.key.toLowerCase())) : null;
-                const target = hit ?? restart;
-                setTyped(restart ? e.key.toLowerCase() : next);
-                if (target)
-                    setCursor(options.indexOf(target));
-            }
-        }
-    }
-    return (<>
-      <button ref={triggerRef} type="button" className="st-input select select__trigger" role="combobox" disabled={disabled} aria-expanded={open} aria-haspopup="listbox" aria-controls={open ? listId : undefined} aria-label={tr(ariaLabel)} aria-labelledby={ariaLabel ? undefined : field?.label} aria-describedby={field?.description} aria-activedescendant={open ? `${listId}-${cursor}` : undefined} onClick={() => (open ? close() : openMenu())} onKeyDown={onKeyDown}>
-        <span className="select__value">{valueSuffix ? <><span>{optionLabel(current?.label ?? '')}</span>{valueSuffix}</> : optionLabel(current?.label ?? '')}</span>
-        <Icon name="chevron" size={16}/>
-      </button>
-      {tr(open && placed
-            ? createPortal(<div ref={popupRef} id={listId} className={cx('select__pop', menuSize === 'comfortable' && 'select__pop--comfortable', singleLine && 'select__pop--single-line', menuClassName)} role="listbox" aria-label={tr(ariaLabel)} data-up={placed.up || undefined} style={{ left: placed.left, top: placed.top, width: placed.width, zIndex: triggerRef.current?.closest('[role="dialog"]') ? 'var(--layer-dialog-popover)' : 'var(--layer-popover)' }}>
-              {tr(options.map((o, i) => (<div key={o.value} id={`${listId}-${i}`} role="option" aria-selected={o.value === value} aria-disabled={o.disabled || undefined} tabIndex={-1} className="select__opt" data-active={i === cursor || undefined} onMouseEnter={() => setCursor(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => {
-                        if (o.disabled)
-                            return;
-                        onChange(o.value);
-                        close();
-                    }}>
-                  {tr(optionIcon ? <span className="select__option-icon"><Icon name={optionIcon(o.value)} size={20}/></span> : <span className="select__tick">{tr(o.value === value ? <Icon name="check" size={14}/> : null)}</span>)}
-                  <span className="select__option-label" title={o.title ? tr(o.title) : singleLine ? optionLabel(o.label) : undefined}>{optionLabel(o.label)}</span>
-                  {tr(optionIcon && o.value === value ? <Icon name="check" size={15} className="select__option-check"/> : null)}
-                </div>)))}
-            </div>, document.body)
-            : null)}
-    </>);
+    return (<SelectRoot value={value === '' ? EMPTY_SELECT_VALUE : value} onValueChange={(next) => onChange((next === EMPTY_SELECT_VALUE ? '' : next) as T)} disabled={disabled}>
+      <SelectTrigger className={cn('st-input select select__trigger h-9 w-fit', field && 'w-full')} aria-label={tr(ariaLabel)} aria-labelledby={ariaLabel ? undefined : field?.label} aria-describedby={field?.description}>
+        <span className="select__value truncate">{valueSuffix ? <><span>{optionLabel(current?.label ?? '')}</span>{valueSuffix}</> : optionLabel(current?.label ?? '')}</span>
+      </SelectTrigger>
+      <SelectContent position="popper" sideOffset={6} className={cn('select__pop z-[var(--layer-dialog-popover)]', menuSize === 'comfortable' && 'select__pop--comfortable', singleLine && 'select__pop--single-line', menuClassName)} style={{ minWidth: menuWidth ?? menuMinWidth, width: menuWidth }}>
+        {options.map((o) => (<SelectItem key={o.value} value={o.value === '' ? EMPTY_SELECT_VALUE : o.value} disabled={o.disabled} title={o.title ? tr(o.title) : singleLine ? optionLabel(o.label) : undefined} className={cn('select__opt', menuSize === 'comfortable' && 'py-2.5', singleLine && 'whitespace-nowrap')}>
+          {optionIcon ? <span className="select__option-icon mr-2 inline-flex"><Icon name={optionIcon(o.value)} size={20}/></span> : null}
+          <span className={cn('select__option-label', singleLine && 'truncate')}>{optionLabel(o.label)}</span>
+        </SelectItem>))}
+      </SelectContent>
+    </SelectRoot>);
 }
 /** One modal surface for confirmations and narrow-screen inspectors. */
 export function Dialog({ open, title, onClose, children, actions, headerActions, compact = false, sheet = false, wide = false, hideTitle = false, className }: {
@@ -397,32 +276,17 @@ export function Dialog({ open, title, onClose, children, actions, headerActions,
     hideTitle?: boolean;
     className?: string;
 }) {
-    const ref = useRef<HTMLElement>(null);
-    const id = useId();
-    useSurfaceFocus(open, ref);
-    useEffect(() => {
-        if (!open)
-            return;
-        const close = (e: KeyboardEvent) => {
-            if (e.key === 'Escape' && !e.defaultPrevented && isTopSurface(ref.current)) {
-                e.preventDefault();
-                e.stopImmediatePropagation();
-                onClose();
-            }
-        };
-        document.addEventListener('keydown', close);
-        return () => document.removeEventListener('keydown', close);
-    }, [open, onClose]);
-    if (!open)
-        return null;
-    return createPortal(<div className="dialog-layer">
-    <div className="dialog-scrim" onClick={onClose} aria-hidden="true"/>
-    <section ref={ref} className={cx(`${sheet ? 'dialog-surface dialog-surface--sheet' : 'dialog-surface'}${wide ? ' dialog-surface--wide' : ''}${compact ? ' dialog-surface--compact' : ''}`, className)} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1}>
-      <header className="dialog-head"><h2 className={hideTitle ? 'sr-only' : 'h3'} id={id}>{tr(title)}</h2><div className="dialog-head__actions">{tr(headerActions)}<IconBtn name="x" title={typeof title === 'string' ? tr("Close {0}", [title]) : tr("Close")} onClick={onClose}/></div></header>
-      <div className="dialog-body">{tr(children)}</div>
-      {tr(actions ? <footer className="dialog-actions">{tr(actions)}</footer> : null)}
-    </section>
-  </div>, document.body);
+    return (<DialogRoot open={open} onOpenChange={(next) => { if (!next)
+        onClose(); }}>
+      <DialogContent showCloseButton={false} aria-describedby={undefined} overlayClassName="z-[var(--layer-dialog)]" className={cn('dialog-surface z-[var(--layer-dialog)] flex max-h-[calc(100dvh-3rem)] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-xl p-0 sm:max-w-[560px]', sheet && 'sm:max-w-[680px]', wide && 'sm:max-w-[1240px]', compact && 'sm:max-w-[480px]', className)}>
+        <DialogHeader className="dialog-head flex flex-row items-center justify-between gap-3 space-y-0 border-b px-6 py-4 text-left">
+          <DialogTitle className={cn('h3 text-lg leading-none font-semibold tracking-tight', hideTitle && 'sr-only')}>{tr(title)}</DialogTitle>
+          <div className="dialog-head__actions flex items-center gap-2">{tr(headerActions)}<IconBtn name="x" title={typeof title === 'string' ? tr("Close {0}", [title]) : tr("Close")} onClick={onClose}/></div>
+        </DialogHeader>
+        <div className="dialog-body min-h-0 flex-1 overflow-auto p-6">{tr(children)}</div>
+        {tr(actions ? <DialogFooter className="dialog-actions flex flex-row flex-wrap justify-end gap-2 border-t p-4">{tr(actions)}</DialogFooter> : null)}
+      </DialogContent>
+    </DialogRoot>);
 }
 /* ------------------------------------------------------------------- empty */
 export function Empty({ icon = 'info', title, body, action, }: {
@@ -431,15 +295,15 @@ export function Empty({ icon = 'info', title, body, action, }: {
     body?: ReactNode;
     action?: ReactNode;
 }) {
-    return (<div className="empty">
-      <span className="empty__icon">
+    return (<div className="empty flex flex-col items-center gap-3 px-6 py-10 text-center">
+      <span className="empty__icon grid size-10 place-items-center rounded-full bg-muted text-muted-foreground">
         <Icon name={icon} size={22}/>
       </span>
-      <div className="empty__title">{tr(title)}</div>
-      {tr(body ? (<div className="small muted" style={{ maxWidth: 460 }}>
+      <div className="empty__title text-base font-semibold">{tr(title)}</div>
+      {tr(body ? (<div className="small muted max-w-[460px] text-sm text-muted-foreground">
           {tr(body)}
         </div>) : null)}
-      {tr(action ? <div style={{ marginTop: 6 }}>{tr(action)}</div> : null)}
+      {tr(action ? <div className="mt-1">{tr(action)}</div> : null)}
     </div>);
 }
 /* ------------------------------------------------------- failed actions ---
@@ -451,7 +315,7 @@ export function ActionError() {
     const actionError = useStore((s) => s.actionError);
     if (!actionError)
         return null;
-    return <div className="verror row row--between"><ErrorNotice message={`${actionError.label}: ${userError(actionError.message)}`} onRetry={() => actionError.retry()}/><Btn variant="ghost" size="sm" onClick={() => dismissActionError()}>{tr("Dismiss")}</Btn></div>;
+    return <div className="verror flex flex-wrap items-center gap-3"><ErrorNotice message={`${actionError.label}: ${userError(actionError.message)}`} onRetry={() => actionError.retry()}/><Btn variant="ghost" size="sm" onClick={() => dismissActionError()}>{tr("Dismiss")}</Btn></div>;
 }
 /* ------------------------------------------------------------------ toasts */
 export function Toasts() {
@@ -459,18 +323,24 @@ export function Toasts() {
     if (!toasts.length)
         return null;
     const iconFor = { success: 'check', info: 'info', warn: 'warning', error: 'error' } as const;
+    const toneFor = {
+        success: 'text-emerald-500',
+        info: 'text-sky-500',
+        warn: 'text-amber-500',
+        error: 'text-destructive',
+    } as const;
     return (<div className="st-toasts" aria-live="polite">
-      {tr(toasts.map((t) => (<div key={t.id} className="st-toast st-toast--toned" data-tone={t.tone} data-leaving={t.leaving || undefined} onMouseEnter={() => holdToast(t.id)} onMouseLeave={() => releaseToast(t.id)} onFocusCapture={() => holdToast(t.id)} onBlurCapture={() => releaseToast(t.id)}>
-          <span className="st-toast__icon">
+      {tr(toasts.map((t) => (<div key={t.id} className="st-toast st-toast--toned flex items-start gap-3 rounded-xl border bg-popover p-4 text-popover-foreground shadow-lg" data-tone={t.tone} data-leaving={t.leaving || undefined} onMouseEnter={() => holdToast(t.id)} onMouseLeave={() => releaseToast(t.id)} onFocusCapture={() => holdToast(t.id)} onBlurCapture={() => releaseToast(t.id)}>
+          <span className={cn('st-toast__icon mt-0.5 inline-flex', toneFor[t.tone])}>
             <Icon name={iconFor[t.tone]} size={20}/>
           </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="st-toast__title">{tr(t.title)}</div>
-            {tr(t.body ? <div className="st-toast__body">{tr(t.body)}</div> : null)}
+          <div className="min-w-0 flex-1">
+            <div className="st-toast__title text-sm font-medium">{tr(t.title)}</div>
+            {tr(t.body ? <div className="st-toast__body mt-0.5 text-sm text-muted-foreground">{tr(t.body)}</div> : null)}
           </div>
-          <button type="button" className="st-btn st-btn--icon st-btn--sm" onClick={() => dismissToast(t.id)} aria-label={tr("Dismiss")}>
+          <Button type="button" variant="ghost" size="icon-xs" onClick={() => dismissToast(t.id)} aria-label={tr("Dismiss")}>
             <Icon name="chevron" size={15} style={{ transform: 'rotate(90deg)' }}/>
-          </button>
+          </Button>
         </div>)))}
     </div>);
 }
@@ -486,23 +356,23 @@ export function Metric({ label, value, unit, sub, icon, spark, compact, children
     sub?: ReactNode;
     icon?: IconName;
     spark?: ReactNode;
-    /** Text values read better a step down from the kit's 32px stat size. */
+    /** Text values read better a step down from the stat size. */
     compact?: boolean;
     children?: ReactNode;
 }) {
-    return (<section className="st-card">
-      <div className="st-metric">
-        <div className="st-metric__label">
+    return (<section className="st-card rounded-xl border bg-card p-5 text-card-foreground shadow-sm">
+      <div className="st-metric flex flex-col gap-2">
+        <div className="st-metric__label flex items-center gap-2 text-sm font-medium text-muted-foreground">
           {tr(icon ? <Icon name={icon} size={18}/> : null)}
           {tr(label)}
         </div>
-        <div className={cx('st-metric__value', compact && 'st-metric__value--text')}>
+        <div className={cn('st-metric__value text-3xl leading-none font-semibold tracking-tight tabular-nums', compact && 'st-metric__value--text text-lg font-medium')}>
           {tr(value)}
-          {tr(unit ? <span className="st-metric__unit">{tr(unit)}</span> : null)}
+          {tr(unit ? <span className="st-metric__unit ml-1 text-sm font-normal text-muted-foreground">{tr(unit)}</span> : null)}
         </div>
-        {tr(sub ? <div className="spec__sub">{tr(sub)}</div> : null)}
+        {tr(sub ? <div className="spec__sub text-xs text-muted-foreground">{tr(sub)}</div> : null)}
         {tr(children)}
-        {tr(spark ? <div className="st-metric__spark">{tr(spark)}</div> : null)}
+        {tr(spark ? <div className="st-metric__spark text-brand">{tr(spark)}</div> : null)}
       </div>
     </section>);
 }
@@ -511,7 +381,7 @@ export function MetricGrid({ children, min = 200 }: {
     children: ReactNode;
     min?: number;
 }) {
-    return (<div className="metricgrid" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))` }}>
+    return (<div className="metricgrid grid gap-3.5" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))` }}>
       {tr(children)}
     </div>);
 }
@@ -528,6 +398,6 @@ export function ErrorNotice({ message, next, action, onRetry, detail }: {
     const known = plain.kind !== 'plain';
     const nextStep = known ? (plain.next ? tr(plain.next) : next) : next;
     const raw = detail ?? (known ? plain.detail : undefined);
-    return <div className="error-notice" role="alert"><Icon name="error" size={18}/><div><strong>{tr(known ? plain.message : userError(message))}</strong>{tr(nextStep ? <p>{tr(nextStep)}</p> : null)}{tr(raw ? <details className="error-detail"><summary className="small">{tr("Details")}</summary><pre className="small muted">{raw}</pre></details> : null)}</div>{tr(onRetry ? <Btn size="sm" onClick={onRetry}>{tr(action ?? 'Try again')}</Btn> : null)}</div>;
+    return (<Alert variant="destructive" className="error-notice flex items-start gap-3 rounded-lg border px-4 py-3"><Icon name="error" size={18} className="mt-0.5"/><div className="min-w-0 flex-1 space-y-1"><AlertTitle className="line-clamp-none text-sm font-medium">{tr(known ? plain.message : userError(message))}</AlertTitle>{tr(nextStep ? <AlertDescription className="text-sm text-muted-foreground">{tr(nextStep)}</AlertDescription> : null)}{tr(raw ? <details className="error-detail"><summary className="small cursor-pointer text-xs text-muted-foreground">{tr("Details")}</summary><pre className="small muted mt-1.5 max-h-[3.3em] overflow-y-auto font-mono text-xs break-words whitespace-pre-wrap">{raw}</pre></details> : null)}{tr(onRetry ? <div className="pt-1"><Btn size="sm" onClick={onRetry}>{tr(action ?? 'Try again')}</Btn></div> : null)}</div></Alert>);
 }
-export function PreviewBadge() { const demo = useStore(s => s.library?.mode === 'simulated'); return demo ? <span className="preview-badge">{tr("Preview build")}</span> : null; }
+export function PreviewBadge() { const demo = useStore(s => s.library?.mode === 'simulated'); return demo ? <Badge variant="outline" className="preview-badge border-transparent bg-brand/10 text-brand">{tr("Preview build")}</Badge> : null; }

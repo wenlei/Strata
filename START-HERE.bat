@@ -6,6 +6,22 @@ rem Python reads and writes text as UTF-8, not in the Windows code page (cp1251,
 set "PYTHONUTF8=1"
 title Strata
 cd /d "%~dp0"
+rem The Android updater reads these: the agent serves /v1/agent/app/{version,apk} from them.
+rem The version lives in lite-strata-agent\dist\app-version.txt ("<version> <versionCode>"), and
+rem lum-current.apk is a copy of the newest build, so a release only has to update those two files.
+set "STRATA_AGENT_APP_APK=%~dp0..\lite-strata-agent\dist\lum-current.apk"
+for /f "usebackq tokens=1,2" %%A in ("%~dp0..\lite-strata-agent\dist\app-version.txt") do (
+  set "STRATA_AGENT_APP_VERSION=%%A"
+  set "STRATA_AGENT_APP_VERSION_CODE=%%B"
+)
+set "STRATA_AGENT_APP_CHANNEL=debug"
+if not defined STRATA_AGENT_MCP_CONFIG if exist "%USERPROFILE%\lumWorkspace\mcp.json" set "STRATA_AGENT_MCP_CONFIG=%USERPROFILE%\lumWorkspace\mcp.json"
+if not defined LUM_MCP_GATEWAY_URL set "LUM_MCP_GATEWAY_URL=http://127.0.0.1:8095"
+if exist "%~dp0..\lite-strata-agent\pc-agent\mcp\gateway.py" if exist "%~dp0..\lite-strata-agent\pc-agent\.venv\Scripts\python.exe" start "Lum MCP Gateway" /min "%~dp0..\lite-strata-agent\pc-agent\.venv\Scripts\python.exe" "%~dp0..\lite-strata-agent\pc-agent\mcp\gateway.py" --config "%USERPROFILE%\lumWorkspace\mcp.json" --host 127.0.0.1 --port 8095
+if exist "%~dp0..\lite-strata-agent\dist\app-notes.txt" (
+  set /p STRATA_AGENT_APP_NOTES=<"%~dp0..\lite-strata-agent\dist\app-notes.txt"
+)
+if not exist "%STRATA_AGENT_APP_APK%" set "STRATA_AGENT_APP_APK="
 rem A bundled Python runtime (the python\ folder of the terminal archive) is used when it is there: nothing to find,
 rem install or download. SETUP.bat and UPDATE.bat run this file, so they use it too.
 if exist "python\python.exe" goto bundled

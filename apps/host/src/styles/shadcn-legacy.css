@@ -1,0 +1,439 @@
+/*
+ * Bridges the legacy `st-*` classes onto the shadcn/ui theme.
+ *
+ * Imported into `layer(components)`, so it wins over the old kit in `legacy`
+ * while explicit Tailwind utilities on a component still win. Remove rules here
+ * as their screens are rewritten with shadcn components.
+ */
+
+.main {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--background) 72%, var(--accent)) 0%, var(--muted) 100%);
+}
+.main__head {
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+}
+.main__title {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.main__sub {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.wrap {
+  padding: 28px 32px 96px;
+}
+
+.nav {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--sidebar) 88%, var(--accent)) 0%, var(--sidebar) 100%);
+}
+.nav__top {
+  padding: 14px 14px 10px;
+}
+.nav__scroll {
+  padding: 8px 12px 16px;
+  gap: 16px;
+}
+.nav__foot {
+  padding: 12px;
+  gap: 2px;
+}
+.navgroup__label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted-foreground);
+}
+.navitem {
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+.navitem:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.navitem[aria-current='page'] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 500;
+}
+.navitem[aria-current='page'] svg {
+  color: currentColor;
+}
+.navitem svg {
+  width: 16px;
+  height: 16px;
+}
+.app[data-rail='true'] .navitem svg {
+  width: 20px;
+  height: 20px;
+}
+.navitem__meta {
+  font-size: 11px;
+}
+.nav__collapse {
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+}
+.nav__collapse:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.navsession {
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.navsession:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.navsession[aria-current='page'] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 500;
+}
+.ws__name {
+  height: 32px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.ws__name:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.ws__row.is-active {
+  background: transparent;
+}
+.enginechip {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px;
+  background: var(--card);
+  background-image: linear-gradient(135deg, var(--card) 0%, color-mix(in oklab, var(--accent) 35%, var(--card)) 100%);
+  box-shadow: var(--st-sh-card);
+}
+.enginechip__title {
+  font-size: 12px;
+  font-weight: 500;
+}
+.enginechip__sub {
+  font-size: 10px;
+}
+
+.st-btn {
+  @apply inline-flex h-9 items-center justify-center gap-2 rounded-md border-0 px-4 text-sm font-medium whitespace-nowrap transition-colors;
+}
+.st-btn:active {
+  transform: none;
+}
+.st-btn--primary {
+  @apply bg-primary text-primary-foreground shadow-none hover:bg-primary/90;
+  background-image: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 100%);
+  border-color: transparent;
+}
+.st-btn--secondary {
+  @apply border border-input bg-background text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground;
+}
+.st-btn--danger {
+  @apply bg-destructive text-white hover:bg-destructive/90;
+}
+.st-btn--ghost {
+  @apply border-0 bg-transparent text-foreground hover:bg-accent hover:text-accent-foreground;
+}
+.st-btn--ghost:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.st-btn--icon {
+  @apply size-9 rounded-md bg-transparent p-0 text-muted-foreground hover:bg-accent hover:text-accent-foreground;
+}
+.st-btn--icon.is-on {
+  @apply bg-accent text-accent-foreground;
+}
+.st-btn--sm {
+  @apply h-8 rounded-md px-3;
+}
+.st-btn--lg {
+  @apply h-10 rounded-md px-6;
+}
+.st-btn--active {
+  @apply bg-accent text-accent-foreground;
+}
+.st-btn:disabled {
+  @apply pointer-events-none opacity-50;
+}
+
+.st-input {
+  @apply h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30;
+}
+.st-input:focus,
+.st-input:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+  outline: none;
+}
+textarea.st-input {
+  @apply h-auto py-2;
+}
+.st-input--bare,
+.st-input--bare:focus,
+.st-input--bare:focus-visible {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.st-input[aria-invalid='true'] {
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
+}
+
+.st-toggle {
+  @apply relative h-5 w-9 rounded-full border-0 bg-input p-0 transition-colors;
+}
+.st-toggle::after {
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background: var(--background);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+.st-toggle[aria-checked='true'] {
+  @apply bg-primary;
+}
+.st-toggle[aria-checked='true']::after {
+  transform: translateX(16px);
+}
+
+.st-slider {
+  accent-color: var(--primary);
+}
+.st-slider::-webkit-slider-runnable-track {
+  background: var(--muted);
+}
+.st-slider::-webkit-slider-thumb {
+  background: var(--primary);
+  border-color: var(--background);
+}
+.st-slider::-moz-range-track {
+  background: var(--muted);
+}
+.st-slider::-moz-range-thumb {
+  background: var(--primary);
+  border-color: var(--background);
+}
+
+.st-tabs {
+  @apply inline-flex items-center gap-1 rounded-lg border-0 bg-muted p-1;
+}
+.st-tab {
+  @apply h-8 rounded-md bg-transparent px-3 text-sm font-medium text-muted-foreground shadow-none;
+}
+.st-tab:hover {
+  color: var(--foreground);
+}
+.st-tab[aria-selected='true'] {
+  background: linear-gradient(135deg, var(--accent) 0%, color-mix(in oklab, var(--accent) 55%, var(--background)) 100%);
+  color: var(--accent-foreground);
+  font-weight: 500;
+  box-shadow: none;
+}
+
+.st-pill {
+  @apply inline-flex h-[30px] items-center gap-2 rounded-full border bg-secondary/60 px-3 text-[13px] font-medium text-secondary-foreground;
+}
+.st-badge {
+  @apply h-6 rounded-full border bg-secondary px-2 text-xs font-medium text-secondary-foreground;
+}
+.st-pill__dot {
+  background: currentColor;
+}
+
+.st-card {
+  @apply rounded-xl border bg-card text-card-foreground shadow-sm;
+}
+.st-card--flush {
+  padding: 0;
+}
+
+.st-header {
+  @apply border-b bg-background;
+}
+
+.st-table {
+  @apply text-sm;
+}
+.st-table th {
+  @apply border-b font-medium text-muted-foreground;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.st-table td {
+  @apply border-b text-foreground;
+}
+.st-table tr:hover td {
+  background: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+
+.st-composer {
+  @apply rounded-xl border bg-background shadow-sm;
+}
+.st-composer:focus-within {
+  border-color: var(--ring);
+}
+.st-composer textarea {
+  color: var(--foreground);
+}
+.st-msg--user .st-bubble {
+  @apply bg-primary text-primary-foreground;
+  background-image: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 100%);
+}
+.st-msg--assistant .st-bubble {
+  @apply border bg-card text-card-foreground;
+}
+.st-code {
+  @apply rounded-lg;
+}
+
+.st-drawer {
+  @apply bg-background;
+}
+.st-drawer__head {
+  @apply border-b;
+}
+
+.chat-toolbar {
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+}
+.composer {
+  background: transparent;
+  border-top: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.st-composer {
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--st-sh-card);
+}
+.first-chat-mark {
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  background-image: linear-gradient(135deg, color-mix(in oklab, var(--accent) 80%, var(--card)) 0%, var(--card) 100%);
+  box-shadow: var(--st-sh-card);
+  margin-bottom: 20px;
+}
+.first-chat-mark::before {
+  display: none;
+}
+.first-chat-status {
+  width: 18px;
+  height: 18px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 2px solid var(--background);
+}
+.first-chat-start h2 {
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  margin: 0 0 8px;
+}
+.first-chat-start > p {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+.palette {
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 2px);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--st-sh-pop);
+}
+
+.setupmodal__surface:has(.guided-onboarding) {
+  border-radius: calc(var(--radius) + 6px);
+  box-shadow: var(--st-sh-pop);
+}
+.guided-onboarding h1 {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.onboard-welcome-copy h1 {
+  font-size: 40px;
+}
+.onboard-stepper > div > span {
+  border-color: var(--border);
+}
+.onboard-stepper [data-current='true'] {
+  font-weight: 500;
+}
+.onboard-stepper [data-current='true'] > span,
+.onboard-stepper [data-done='true'] > span {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+.onboard-art {
+  background: var(--muted);
+  border-color: var(--border);
+  border-radius: var(--radius);
+}
+.onboard-orbit,
+.onboard-orbit--two {
+  border-color: var(--border);
+}
+.onboard-footer {
+  background: var(--background);
+  border-top-color: var(--border);
+}
+.onboard-benefits {
+  color: var(--muted-foreground);
+}
+
+.input-field > span {
+  @apply text-sm font-medium;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.h1,
+.h2,
+.h3,
+.h4,
+strong,
+b {
+  font-weight: 600;
+}
+.h1 {
+  letter-spacing: -0.025em;
+}
+.h2,
+.h3,
+.h4 {
+  letter-spacing: -0.01em;
+}

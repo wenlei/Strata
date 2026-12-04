@@ -1565,7 +1565,9 @@ also paste as it is (key `"mcpServers"`):
 ```
 
 Or keep them in their own file and start the server with `--mcp-config path\to\claude_desktop_config.json` (a file
-with an `mcpServers` block; add it to the `serve/server.py` line of your run script). Restart Strata after a change.
+with an `mcpServers` block; add it to the `serve/server.py` line of your run script). Restart Strata after changing
+these connection settings. For an HTTP MCP server, Strata refreshes its tool list in the background every five seconds.
+The chat and `GET /mcp` use the last complete list while a refresh is in progress or the server is temporarily unavailable.
 
 - **A program** (`command`, `args`, optional `env` and `cwd`) is started by Strata and spoken to over its
   stdin/stdout; `npx`, `uvx`, `python` and friends are found on `PATH` as usual (Node.js is needed for `npx`
@@ -1573,8 +1575,8 @@ with an `mcpServers` block; add it to the `serve/server.py` line of your run scr
   transport is not supported). `"disabled": true` leaves an entry out.
 - The servers start with Strata, in the background; the server window says what each one offers
   (`MCP server 'files': 14 tools (...)`), or why it did not start - its tools are then left out and the chat works
-  without them. The Monitor tab lists them, and the Sampling drawer has **Use tools from MCP servers** (on by
-  default). A server that stops later is started again at its next call.
+  without them. The Sampling drawer has **Use tools from MCP servers** (on by default). A server that stops later
+  is started again at its next call.
 - In the chat each call shows as a small block (tool, arguments, result); the model reads the result and goes on,
   up to `max_rounds` calls in a row per answer. A tool that fails or takes longer than `timeout_s` (default 60 s)
   gives the model an `error: ...` result instead of ending the chat. Results longer than `max_result_chars`

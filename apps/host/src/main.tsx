@@ -1,8 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import './styles/kit/tokens.css';
-import './styles/kit/components.css';
-import './styles/app.css';
+import './styles/globals.css';
 import { App } from './app/App';
 import { installDropGuard } from './components/DropZone';
 
@@ -16,13 +14,3 @@ createRoot(el).render(
     <App />
   </StrictMode>,
 );
-
-import './styles/annotation-fixes.css';
-import './styles/monitor.css';
-import './styles/time-skip.css';
-
-import './styles/model-run.css';
-
-import './styles/onboarding.css';
-
-import './styles/board.css';

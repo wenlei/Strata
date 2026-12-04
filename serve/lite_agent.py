@@ -198,7 +198,7 @@ def _launch(svc: Any, host: str, port: int) -> Sidecar | None:
         return None
 
     sidecar = Sidecar(process, agent_port, log)
-    deadline = time.monotonic() + 30
+    deadline = time.monotonic() + 300
     while not _halt.is_set() and time.monotonic() < deadline:
         if process.poll() is not None:
             break
@@ -240,13 +240,20 @@ def _external_port(public_port: int) -> int | None:
         return port
 
 
+# Windows PowerShell writes to a pipe in the console's OEM code page, not in UTF-8, and a sidecar's command line can
+# hold the person's own text (an APK release note in Chinese, a workspace folder in Cyrillic). Read as text in that code
+# page, those bytes killed subprocess' reader thread and left `stdout` as None, so every /v1/agent/* request ended with
+# an empty reply. The same line is in front of every host script (apps/host/server/powershell-utf8.mjs).
+PS_UTF8 = "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false; $OutputEncoding = [Console]::OutputEncoding; "
+
+
 def _discover_external_port(public_port: int) -> int | None:
     if os.name != "nt":
         return None
     ps = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "WindowsPowerShell" / "v1.0" / "powershell.exe"
     if not ps.is_file():
         return None
-    script = (
+    script = PS_UTF8 + (
         "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'python.exe' -and "
         "$_.CommandLine -like '*lite_strata_agent*serve*' } | "
         "Sort-Object CreationDate -Descending | ForEach-Object { $_.CommandLine }"
@@ -254,11 +261,11 @@ def _discover_external_port(public_port: int) -> int | None:
     try:
         out = subprocess.run(
             [str(ps), "-NoProfile", "-Command", script],
-            capture_output=True, text=True, timeout=15,
-        ).stdout
+            capture_output=True, timeout=15,
+        ).stdout or b""
     except (OSError, subprocess.SubprocessError):
         return None
-    for line in out.splitlines():
+    for line in out.decode("utf-8", "replace").splitlines():
         if f"--strata http://127.0.0.1:{public_port}/v1" not in line:
             continue
         match = re.search(r"--port\s+(\d+)", line)
@@ -295,6 +302,11 @@ def _close_sidecar(sidecar: Sidecar) -> None:
         pass
 
 
+def is_webhook_hook(path: str) -> bool:
+    """A lite-agent webhook delivery: it carries its own HMAC signature instead of the API key."""
+    return path.startswith("/v1/agent/webhooks/") and path.rstrip("/").endswith("/hook")
+
+
 def proxy(handler: Any, method: str) -> None:
     """Forward one /v1/agent/* request to the sidecar, streaming SSE and the APK."""
     sidecar = _active
@@ -311,7 +323,9 @@ def proxy(handler: Any, method: str) -> None:
 
     body = handler._body() if method == "POST" else None
     headers = {}
-    for name in ("Authorization", "x-api-key", "Accept", "Last-Event-ID", "Content-Type", "X-Lum-Filename", "Content-Disposition"):
+    for name in ("Authorization", "x-api-key", "Accept", "Last-Event-ID", "Content-Type", "X-Lum-Filename", "Content-Disposition",
+                 "X-Hub-Signature-256", "X-Hub-Signature", "X-GitHub-Delivery", "X-GitHub-Event",
+                 "X-Lum-Signature", "X-Lum-Event", "X-Lum-Delivery"):
         value = handler.headers.get(name)
         if value:
             headers[name] = value
@@ -357,6 +371,8 @@ def proxy(handler: Any, method: str) -> None:
         handler.wfile.write(data)
     except (ConnectionError, HTTPException, OSError) as error:
         if isinstance(error, ConnectionRefusedError):
+            # The old external process may have restarted on another ephemeral port.
+            # Let the next request rediscover it. Never replay an in-flight write.
             _forget_external(target)
         handler._json(502, {"error": {"type": "server_error",
                                       "message": f"the lite agent sidecar did not answer: {error}"}})

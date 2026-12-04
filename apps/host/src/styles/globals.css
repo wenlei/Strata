@@ -1,0 +1,199 @@
+/*
+ * Strata stylesheet entry.
+ *
+ * Tailwind CSS v4 and the shadcn/ui theme are the base for the redesign. The
+ * existing kit (tokens + component classes) and per-screen styles stay in the
+ * `legacy` layer while screens migrate, so utilities win over old rules and the
+ * app keeps building at every step.
+ */
+@layer theme, base, legacy, components, utilities;
+
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@import "./kit/tokens.css" layer(legacy);
+@import "./kit/components.css" layer(legacy);
+@import "./app.css" layer(legacy);
+@import "./annotation-fixes.css" layer(legacy);
+@import "./monitor.css" layer(legacy);
+@import "./time-skip.css" layer(legacy);
+@import "./model-run.css" layer(legacy);
+@import "./onboarding.css" layer(legacy);
+@import "./board.css" layer(legacy);
+@import "./shadcn-legacy.css" layer(components);
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@keyframes strata-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(400%);
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: #ffffff;
+  --foreground: #171927;
+  --card: #ffffff;
+  --card-foreground: #171927;
+  --popover: #ffffff;
+  --popover-foreground: #171927;
+  --primary: #5661b8;
+  --primary-2: #6d77c9;
+  --primary-foreground: #ffffff;
+  --secondary: #eef0f8;
+  --secondary-foreground: #1f2335;
+  --muted: #f1f3fa;
+  --muted-foreground: #6b7080;
+  --accent: #eef0fb;
+  --accent-foreground: #3b4396;
+  --destructive: #dc2626;
+  --border: #e2e5f0;
+  --input: #e2e5f0;
+  --ring: #7c86d9;
+  --chart-1: #7c86d9;
+  --chart-2: #8b7fd4;
+  --chart-3: #6ba3d6;
+  --chart-4: #d6a86a;
+  --chart-5: #d98a9e;
+  --sidebar: #f8f9fd;
+  --sidebar-foreground: #171927;
+  --sidebar-primary: #5661b8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eef0fb;
+  --sidebar-accent-foreground: #3b4396;
+  --sidebar-border: #e2e5f0;
+  --sidebar-ring: #7c86d9;
+  --brand: #5661b8;
+  --brand-foreground: #ffffff;
+}
+
+[data-theme="dark"],
+.dark {
+  --background: #0c0e16;
+  --foreground: #f4f5fa;
+  --card: #151827;
+  --card-foreground: #f4f5fa;
+  --popover: #151827;
+  --popover-foreground: #f4f5fa;
+  --primary: #a5b4fc;
+  --primary-2: #818cf8;
+  --primary-foreground: #1e1b4b;
+  --secondary: #1d2132;
+  --secondary-foreground: #f4f5fa;
+  --muted: #1d2132;
+  --muted-foreground: #a1a5b3;
+  --accent: #232742;
+  --accent-foreground: #c7d2fe;
+  --destructive: #f87171;
+  --border: rgb(255 255 255 / 12%);
+  --input: rgb(255 255 255 / 15%);
+  --ring: #8b9bff;
+  --chart-1: #a5b4fc;
+  --chart-2: #c4b5fd;
+  --chart-3: #93c5fd;
+  --chart-4: #fcd34d;
+  --chart-5: #fda4af;
+  --sidebar: #10131c;
+  --sidebar-foreground: #f4f5fa;
+  --sidebar-primary: #a5b4fc;
+  --sidebar-primary-foreground: #1e1b4b;
+  --sidebar-accent: #232742;
+  --sidebar-accent-foreground: #c7d2fe;
+  --sidebar-border: rgb(255 255 255 / 12%);
+  --sidebar-ring: #8b9bff;
+  --brand: #a5b4fc;
+  --brand-foreground: #1e1b4b;
+}
+
+:root {
+  --st-bg: var(--background);
+  --st-surface: var(--card);
+  --st-surface-2: var(--muted);
+  --st-line: var(--border);
+  --st-line-soft: var(--border);
+  --st-ink: var(--foreground);
+  --st-ink-soft: var(--foreground);
+  --st-ink-muted: var(--muted-foreground);
+  --st-icon: var(--muted-foreground);
+  --st-accent: var(--brand);
+  --st-accent-hover: color-mix(in oklab, var(--brand) 85%, black);
+  --st-accent-ink: var(--brand-foreground);
+  --st-accent-tint: color-mix(in oklab, var(--brand) 12%, transparent);
+  --st-accent-text: var(--brand);
+  --st-focus: var(--ring);
+  --st-code-bg: oklch(0.205 0 0);
+  --st-code-ink: oklch(0.985 0 0);
+  --st-sh-card: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --st-sh-bar: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --st-sh-pop: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --st-font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --st-fw-regular: 400;
+  --st-fw-medium: 500;
+  --st-fw-bold: 600;
+  --st-fw-black: 600;
+  --st-r-sm: calc(var(--radius) - 4px);
+  --st-r-md: var(--radius);
+  --st-r-lg: calc(var(--radius) + 4px);
+  --st-r-xl: calc(var(--radius) + 8px);
+}
+
+[data-theme="dark"] {
+  --st-accent-hover: color-mix(in oklab, var(--brand) 85%, white);
+  --st-code-bg: oklch(0.145 0 0);
+  --st-sh-card: 0 1px 2px 0 rgb(0 0 0 / 0.3);
+  --st-sh-bar: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.4);
+  --st-sh-pop: 0 10px 15px -3px rgb(0 0 0 / 0.45), 0 4px 6px -4px rgb(0 0 0 / 0.45);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

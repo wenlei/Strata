@@ -5497,6 +5497,9 @@ def openai_chunks(svc: Service, req: dict, ids, thinking, tools, max_new, cancel
     # llama.cpp's flag, and its default: a client that wants prompt progress asks for it, and nothing changes for one
     # that does not.  Strata already sends a keep-alive comment on every PP line, so this only fills that line in.
     want_progress = bool(req.get("return_progress"))
+    report_web_turn = req.get("strata_web_turn_status") is True
+    if report_web_turn:
+        tags = False  # The web UI stores public content and private reasoning separately.
 
     def chunk(delta, finish=None):
         return {"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
@@ -5513,6 +5516,8 @@ def openai_chunks(svc: Service, req: dict, ids, thinking, tools, max_new, cancel
 
     yield chunk({"role": "assistant", "content": ""})
     calls = 0
+    has_final_text = False
+    tool_limit = False
     streamed = {}                                  # tool call id -> index, for calls sent piece by piece
     finished = set()                               # ... and the ones whose final tool_call came (#211)
     for kind, x in run if run is not None else svc.run(ids, thinking, tools, max_new, req, cancel, force=force):
@@ -5522,6 +5527,9 @@ def openai_chunks(svc: Service, req: dict, ids, thinking, tools, max_new, cancel
             pp = prompt_progress(svc) if want_progress else None
             yield None if pp is None else {**chunk({}), "prompt_progress": pp}
         elif kind == "mcp":
+            if report_web_turn:
+                has_final_text = False
+                tool_limit |= x.get("event") == "limit"
             c = chunk({})
             c["strata_mcp"] = x
             yield c
@@ -5535,6 +5543,8 @@ def openai_chunks(svc: Service, req: dict, ids, thinking, tools, max_new, cancel
                 else:
                     yield chunk({"reasoning_content": ev.text})
             elif ev.kind == "content" and ev.text:
+                if report_web_turn and ev.text.strip():
+                    has_final_text = True
                 closed = close_reasoning()
                 if closed is not None:
                     yield closed
@@ -5567,6 +5577,11 @@ def openai_chunks(svc: Service, req: dict, ids, thinking, tools, max_new, cancel
             whole = calls and streamed.keys() <= finished
             finish = "tool_calls" if whole and x["finish"] == "stop" else {"cancel": "stop"}.get(x["finish"], x["finish"])
             last = chunk({}, finish)
+            if report_web_turn:
+                last["strata_turn_complete"] = (
+                    x["finish"] == "stop" and not cancel.is_set() and not calls
+                    and not tool_limit and has_final_text
+                )
             pt = x.get("prompt_tokens", len(ids))     # after MCP rounds: the last round's prompt
             last["usage"] = {"prompt_tokens": pt, "completion_tokens": x["completion_tokens"],
                              "total_tokens": pt + x["completion_tokens"],
@@ -6414,9 +6429,10 @@ def make_handler(svc: Service):
                 self._json(e.status, {"error": {"type": "invalid_request_error", "message": str(e)}})
 
         def _post(self):
-            if not self._authorized():
-                return
             path = self.path.split("?")[0].rstrip("/")   # issue #55: Claude Code posts /v1/messages?beta=true
+            # A webhook delivery cannot hold the server's API key; the sidecar verifies its own HMAC
+            if not lite_agent.is_webhook_hook(path) and not self._authorized():
+                return
             path = V1_V1_ALIASES.get(path, path)         # an Anthropic client given ".../v1" as its base posts /v1/v1/messages
             self.task = None
             if path.startswith("/v1/") and self._foreign_page():

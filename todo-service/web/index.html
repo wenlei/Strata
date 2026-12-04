@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="一个只属于你的本地待办清单，同时通过 MCP 提供给 AI 使用。">
+  <title>今日待办 · Todo</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <a class="brand" href="/" aria-label="今日待办首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12.5l4.2 4.2L19 7.3"/>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-kicker">TODO · LOCAL</span>
+          <span class="brand-name">今日待办</span>
+        </span>
+      </a>
+      <div class="masthead-actions">
+        <span class="live-pill" title="服务运行在你自己的电脑上">
+          <span class="live-dot" aria-hidden="true"></span>
+          本地运行
+        </span>
+        <button id="themeToggle" class="icon-btn theme-toggle" type="button" aria-label="切换深浅色主题" title="切换深浅色主题">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow" id="dateLine">今天</p>
+        <h1>今天，先做一件<br><em>要紧的小事。</em></h1>
+        <p class="greeting" id="greeting">把注意力留给真正重要的事。</p>
+      </div>
+      <aside class="stat-card" aria-label="完成情况">
+        <div class="stat-main">
+          <span class="stat-number" id="openCount">0</span>
+          <span class="stat-label">件待完成</span>
+        </div>
+        <div class="progress" role="progressbar" aria-label="完成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress">
+          <span id="progressBar"></span>
+        </div>
+        <div class="stat-row">
+          <span><b id="doneToday">0</b> 今天完成</span>
+          <span class="overdue-stat"><b id="overdueNote">0</b> 已逾期</span>
+        </div>
+      </aside>
+    </section>
+
+    <form id="composer" class="composer" autocomplete="off">
+      <div class="composer-main">
+        <span class="composer-plus" aria-hidden="true">+</span>
+        <label for="title" class="sr-only">新的待办</label>
+        <input id="title" name="title" type="text" maxlength="500" placeholder="接下来要做什么？" required>
+        <button class="add-btn" id="addBtn" type="submit">添加</button>
+      </div>
+      <div class="composer-meta">
+        <label class="field">
+          <span>截止</span>
+          <input id="due" name="due" type="date">
+        </label>
+        <label class="field">
+          <span>优先级</span>
+          <select id="priority" name="priority">
+            <option value="1">高</option>
+            <option value="2" selected>中</option>
+            <option value="3">低</option>
+          </select>
+        </label>
+        <span class="hint"><kbd>Enter</kbd> 添加 <span class="hint-sep">·</span> <kbd>N</kbd> 聚焦</span>
+      </div>
+    </form>
+
+    <section class="workspace" aria-label="待办列表">
+      <div class="toolbar">
+        <div class="tabs" role="tablist" aria-label="筛选待办">
+          <button class="tab is-active" data-filter="open" role="tab" aria-selected="true" type="button">
+            待办 <span class="tab-count" id="tabOpen">0</span>
+          </button>
+          <button class="tab" data-filter="all" role="tab" aria-selected="false" type="button">
+            全部 <span class="tab-count" id="tabAll">0</span>
+          </button>
+          <button class="tab" data-filter="done" role="tab" aria-selected="false" type="button">
+            完成 <span class="tab-count" id="tabDone">0</span>
+          </button>
+        </div>
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5"/>
+            <path d="m16.2 16.2 4 4"/>
+          </svg>
+          <span class="sr-only">搜索待办</span>
+          <input id="search" type="search" placeholder="搜索待办" autocomplete="off">
+          <kbd>/</kbd>
+        </label>
+      </div>
+
+      <ul id="taskList" class="task-list" aria-label="待办事项"></ul>
+
+      <div id="emptyState" class="empty" hidden>
+        <svg class="empty-art" viewBox="0 0 96 72" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 60h68"/>
+          <path d="M48 60V33"/>
+          <path d="M48 41c-12 0-20-8-20-19 13 0 20 7 20 19Z"/>
+          <path d="M48 34c10 0 18-7 18-18-11 0-18 7-18 18Z"/>
+          <path d="M31 60c0-3 2-5 5-5M65 60c0-3-2-5-5-5"/>
+        </svg>
+        <p class="empty-title" id="emptyTitle">还没有待办</p>
+        <p class="empty-text" id="emptyText">在上方写下第一件要做的事。</p>
+      </div>
+
+      <div id="errorState" class="error-card" hidden>
+        <div>
+          <p class="error-title">连接不到服务</p>
+          <p class="error-text">请确认终端里的 todo 服务仍在运行。</p>
+        </div>
+        <button id="retryBtn" class="btn btn-ghost" type="button">重试</button>
+      </div>
+
+      <div class="list-footer" id="listFooter" hidden>
+        <button id="clearDone" class="text-btn" type="button">清除全部已完成</button>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span class="foot-dot" aria-hidden="true"></span>
+      <span>数据保存在本机 SQLite</span>
+      <span class="foot-sep">·</span>
+      <button id="copyMcp" class="mcp-link" type="button" title="复制 MCP 地址">
+        MCP <code id="mcpUrl">/mcp</code>
+      </button>
+    </footer>
+  </div>
+
+  <template id="taskTemplate">
+    <li class="task">
+      <button class="check" type="button" aria-label="标记为已完成">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12.5l4.2 4.2L19 7"/>
+        </svg>
+      </button>
+      <div class="task-body">
+        <p class="task-title"></p>
+        <p class="task-notes"></p>
+        <div class="task-meta">
+          <span class="pill due-pill"></span>
+          <span class="pill priority-pill"></span>
+          <span class="task-date"></span>
+        </div>
+      </div>
+      <div class="task-actions">
+        <button class="icon-btn edit" type="button" aria-label="编辑待办" title="编辑">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/>
+            <path d="m13.5 6.5 3 3"/>
+          </svg>
+        </button>
+        <button class="icon-btn danger delete" type="button" aria-label="删除待办" title="删除">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16M9 7V5h6v2M6.5 7l.8 13h9.4l.8-13M10 11v5M14 11v5"/>
+          </svg>
+        </button>
+      </div>
+    </li>
+  </template>
+
+  <dialog id="editDialog" class="dialog" aria-labelledby="editHeading">
+    <form id="editForm" class="dialog-form" method="dialog" novalidate>
+      <div class="dialog-head">
+        <div>
+          <p class="eyebrow">EDIT TASK</p>
+          <h2 id="editHeading">编辑待办</h2>
+        </div>
+        <button id="editClose" class="icon-btn" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18"/>
+          </svg>
+        </button>
+      </div>
+
+      <label class="form-field">
+        <span>标题</span>
+        <input id="editTitle" type="text" maxlength="500" required>
+      </label>
+
+      <label class="form-field">
+        <span>备注</span>
+        <textarea id="editNotes" rows="4" maxlength="10000" placeholder="补充一些细节…"></textarea>
+      </label>
+
+      <div class="form-grid">
+        <label class="form-field">
+          <span>截止日期</span>
+          <input id="editDue" type="date">
+        </label>
+        <label class="form-field">
+          <span>优先级</span>
+          <select id="editPriority">
+            <option value="1">高</option>
+            <option value="2">中</option>
+            <option value="3">低</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="dialog-foot">
+        <button id="editDelete" class="btn btn-danger-ghost" type="button">删除</button>
+        <div class="dialog-foot-right">
+          <button id="editCancel" class="btn btn-ghost" type="button">取消</button>
+          <button class="btn btn-primary" type="submit">保存修改</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

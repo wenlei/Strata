@@ -343,7 +343,7 @@ def spawn_detached(cmd: list, cwd: Path, log_path: Path, env: dict | None = None
 def run_quiet(cmd, timeout=30) -> str:
     """A command's stdout ('' when it is missing or fails), without a console window flashing up on Windows."""
     try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL,
+        return subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout, stdin=subprocess.DEVNULL,
                               creationflags=CREATE_NO_WINDOW if WIN else 0).stdout or ""
     except (OSError, subprocess.SubprocessError, ValueError):
         return ""
@@ -812,9 +812,42 @@ class Strata:
                         ", ".join(c.stem[len("strata-"):] for c in have))
 
     def engine_info(self) -> dict:
+        try:
+            cfg = self.read_config(self.find_config(None))
+        except (ToolError, ValueError):
+            cfg = {}
+        exe = str(cfg.get("exe") or "").strip()
+        if exe.startswith("component:"):
+            try:
+                from strata_control import engine_component as ec
+                component = ec.resolve(ec.components_dir(), runtime=ec.runtime_version())
+            except Exception:                                  # noqa: BLE001
+                component = None
+            if component is not None:
+                meta = {}
+                try:
+                    meta = json.loads((component.root / "BUILD.json").read_text(encoding="utf-8-sig"))
+                except (OSError, ValueError):
+                    pass
+                return {"folder": component.root.name, "version": component.version,
+                        "source": meta.get("source"), "backend": component.backend}
+        if exe:
+            path = Path(exe)
+            if not path.is_absolute():
+                path = self.root / path
+            if path.is_file():
+                base = path.parent
+                for name in ("BUILD.json", "engine-component.json"):
+                    try:
+                        meta = json.loads((base / name).read_text(encoding="utf-8-sig"))
+                    except (OSError, ValueError):
+                        continue
+                    if isinstance(meta, dict):
+                        return {"folder": base.name, "version": meta.get("version"),
+                                "source": meta.get("source"), "backend": meta.get("backend")}
         for d in ("engine",):
             try:
-                meta = json.loads((self.root / d / "BUILD.json").read_text())
+                meta = json.loads((self.root / d / "BUILD.json").read_text(encoding="utf-8-sig"))
                 return {"folder": d, "version": meta.get("version"), "source": meta.get("source"),
                         "backend": meta.get("backend")}
             except (OSError, ValueError):
@@ -869,7 +902,13 @@ class Strata:
 
     def _hardware(self) -> dict:
         S = self.setup_module()
-        hw = {"os": f"{platform.system()} {platform.release()}", "os_version": platform.version(),
+        os_label = f"{platform.system()} {platform.release()}"
+        if sys.platform == "win32":
+            try:
+                os_label = "Windows 11" if sys.getwindowsversion().build >= 22000 else "Windows 10"
+            except AttributeError:
+                pass
+        hw = {"os": os_label, "os_version": platform.version(),
               "machine": platform.machine(), "python": platform.python_version()}
         if not WIN and Path("/proc/version").exists():
             try:
@@ -1242,15 +1281,21 @@ class Strata:
     def api_key_for(self, port: int) -> str | None:
         """The key a config of this folder set for that port (used for our own requests; never shown)."""
         def real(cfg):                                   # "api_key": "none" = served without a key on purpose
-            k = cfg.get("api_key")
-            return k if k and str(k).strip().lower() != "none" else None
+            value = cfg.get("api_key")
+            items = value if isinstance(value, (list, tuple)) else [value]
+            for item in items:
+                key = str(item or "").strip()
+                if key and key.lower() != "none":
+                    return key
+            return None
         for c in self.configs():
             cfg = self.read_config(c)
             if real(cfg) and int(cfg.get("port", DEFAULT_PORT)) == port:
-                return cfg["api_key"]
+                return real(cfg)
         for c in self.configs():
-            if real(self.read_config(c)):
-                return self.read_config(c)["api_key"]
+            key = real(self.read_config(c))
+            if key:
+                return key
         return None
 
     def probe(self, port: int, deep=True) -> dict | None:
@@ -2161,7 +2206,12 @@ class Tools:
                 cmd += ["--gpu", str(gpu)]
             log_path = s.state_dir / "server.log"
             s.state_dir.mkdir(parents=True, exist_ok=True)
-            with open(log_path, "a", encoding="utf-8") as f:
+            try:
+                log_file = open(log_path, "a", encoding="utf-8")
+            except PermissionError:
+                log_path = log_path.with_name(f"server-{time.strftime('%Y%m%d-%H%M%S')}.log")
+                log_file = open(log_path, "a", encoding="utf-8")
+            with log_file as f:
                 f.write(f"\n===== strata-mcp: start {desc['model']} on port {port} at "
                         f"{time.strftime('%Y-%m-%d %H:%M:%S')} =====\n")
             env = dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8")
@@ -2208,7 +2258,7 @@ class Tools:
             if tracked and tracked.get("ended"):
                 s.save_state("server", None)
                 tracked = None
-            if tracked:
+            if tracked and (port is None or port == tracked["port"]):
                 port = tracked["port"]
                 key = s.api_key_for(port)
                 st, body = http_json(f"http://127.0.0.1:{port}/status", api_key=key, timeout=3)
@@ -2245,6 +2295,8 @@ class Tools:
                     if st == 401:
                         raise ToolError("Strata (started outside this MCP server) wants an API key this folder's "
                                         "configs do not have; close its window to stop it")
+                    if st != 200:
+                        raise ToolError(f"Strata on port {p} could not unload the model (HTTP {st})")
                     return {"summary": f"Strata on port {p} was started outside this MCP server (its own window or a "
                                        f"service), so only its model was unloaded ({r}): its VRAM and RAM are free, "
                                        "but the server still listens and loads the model again on the next request. "
@@ -2261,7 +2313,8 @@ class Tools:
         if source == "setup":
             path = s.state_dir / "setup.log"
         elif source == "server":
-            path = s.state_dir / "server.log"
+            tracked = s.state("server")
+            path = Path(tracked.get("log") or "") if tracked.get("log") else s.state_dir / "server.log"
         else:
             cfg = s.find_config(model or (s.state("server").get("model")))
             raw = s.read_config(cfg).get("log")
@@ -2372,10 +2425,11 @@ INSTRUCTIONS = ("Strata runs a large AI model (Qwen3.8-Flash-Next, a mixture of 
                 "strata_start, strata_stop, strata_logs for problems, strata_connect_info to point other apps at it.")
 
 
-class McpServer:
-    def __init__(self, strata: Strata, out=None):
-        self.strata = strata
-        self.tools = Tools(strata)
+class StdioToolServer:
+    def __init__(self, tools, server_info, instructions, out):
+        self.tools = tools
+        self.server_info = server_info
+        self.instructions = instructions
         self.out = out
         self.write_lock = threading.Lock()
         self.protocol = PROTOCOL
@@ -2410,8 +2464,8 @@ class McpServer:
             self.protocol = asked if asked in PROTOCOLS else PROTOCOL
             return self.result(rid, {"protocolVersion": self.protocol,
                                      "capabilities": {"tools": {"listChanged": False}},
-                                     "serverInfo": {"name": "strata", "title": "Strata", "version": VERSION},
-                                     "instructions": INSTRUCTIONS})
+                                     "serverInfo": self.server_info,
+                                     "instructions": self.instructions})
         if method == "ping":
             return self.result(rid, {})
         if method == "tools/list":
@@ -2475,6 +2529,12 @@ class McpServer:
         r = self.handle(msg)
         if r is not None:
             self.send(r)
+
+
+class McpServer(StdioToolServer):
+    def __init__(self, strata: Strata, out=None):
+        self.strata = strata
+        super().__init__(Tools(strata), {"name": "strata", "title": "Strata", "version": VERSION}, INSTRUCTIONS, out)
 
 
 # ------------------------------------------------------------------------------------------------ the install job

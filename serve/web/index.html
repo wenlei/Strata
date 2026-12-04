@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Strata</title>
+<title>Chat</title>
 <link rel="icon" href="web/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="web/tokens.css">
 <link rel="stylesheet" href="web/components.css">
+<link rel="stylesheet" href="web/katex.min.css">
 <link rel="stylesheet" href="web/app.css">
+<link rel="stylesheet" href="web/shadcn.css">
 <script>
   // the theme before the first paint: the saved choice, else the system's
   try {
@@ -19,7 +21,6 @@
 </head>
 <body>
 <header class="st-header">
-  <span class="st-header__brand">Strata</span>
   <nav class="st-tabs" role="tablist" aria-label="Views">
     <button class="st-tab" role="tab" id="tab-btn-chat" aria-controls="view-chat" aria-selected="true" data-tab="chat">
       <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-chat"/></svg>Chat</button>
@@ -29,6 +30,8 @@
       <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-activity"/></svg>Monitor</button>
     <button class="st-tab" role="tab" id="tab-btn-about" aria-controls="view-about" aria-selected="false" data-tab="about">
       <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-info"/></svg>About</button>
+    <a class="st-tab st-tab--link" href="http://127.0.0.1:8090/" data-settings-link target="_blank" rel="noopener noreferrer" title="Open Lum Settings">
+      <svg class="st-icon st-icon--sm"><use href="web/sprite.svg#i-settings"/></svg>Settings</a>
   </nav>
   <span class="st-header__spacer"></span>
   <span class="st-pill" id="pill" data-state="idle" role="status" aria-live="polite">
@@ -58,10 +61,20 @@
           <input type="file" id="file" multiple hidden>
           <button type="button" class="st-btn st-btn--icon" id="new-btn" title="New chat" aria-label="New chat">
             <svg class="st-icon"><use href="web/sprite.svg#i-new-chat"/></svg></button>
+          <button type="button" class="st-btn st-btn--icon" id="history-btn" title="Chats" aria-label="Chats">
+            <svg class="st-icon"><use href="web/sprite.svg#i-clock"/></svg></button>
           <button type="button" class="st-btn st-btn--icon" id="export-btn" title="Save this chat as Markdown" aria-label="Save this chat">
             <svg class="st-icon"><use href="web/sprite.svg#i-download"/></svg></button>
           <button type="button" class="st-btn st-btn--icon" id="sampling-btn" title="Sampling and thinking" aria-label="Sampling and thinking">
             <svg class="st-icon"><use href="web/sprite.svg#i-settings"/></svg></button>
+          <div class="message-mode" id="message-mode" role="radiogroup" aria-label="Message mode">
+            <label title="Send directly to the model">
+              <input type="radio" name="message-mode" id="mode-chat" value="chat" checked><span>Chat</span>
+            </label>
+            <label title="Checking Agent availability">
+              <input type="radio" name="message-mode" id="mode-agent" value="agent" disabled><span>Agent</span>
+            </label>
+          </div>
           <span class="spacer"></span>
           <span class="composer-hint" id="composer-hint"></span>
           <button type="button" class="st-btn st-btn--secondary" id="stop-btn" hidden>
@@ -161,12 +174,6 @@
         <p class="muted small cc-note" id="cc-note"></p>
       </div>
 
-      <div class="st-card mcp-card" id="mcp-card" hidden>
-        <div class="req-head"><span class="card-title">MCP servers</span><span class="muted small" id="mcp-sum"></span></div>
-        <div class="mcp-list" id="mcp-list"></div>
-        <p class="muted small mcp-note">Their tools run on this PC with your rights, when the model decides to call them
-          (in this page's chat only; switch it off in Sampling).</p>
-      </div>
     </div>
   </section>
 
@@ -187,12 +194,6 @@
         <dl class="facts" id="facts-api"></dl>
       </div>
       <div class="st-card">
-        <span class="card-title">Models and network</span>
-        <p class="muted">On the PC that runs Strata: install or switch models, choose the context and set up access from other devices.</p>
-        <p><a class="st-btn st-btn--secondary" href="http://127.0.0.1:8090/" target="_blank" rel="noopener noreferrer">Open Strata Settings</a></p>
-        <p class="muted small">If it does not open, run <code>CONFIG-UI.bat</code> (<code>./config-ui.sh</code>) in the Strata folder.</p>
-      </div>
-      <div class="st-card">
         <span class="card-title">Settings</span>
         <div class="st-field">
           <label class="st-label" for="api-key">API key <output>only if the server was started with one</output></label>
@@ -200,16 +201,10 @@
         </div>
         <div class="toggle-row"><span>Dark theme</span>
           <button class="st-toggle" id="dark-toggle" role="switch" aria-checked="false" aria-label="Dark theme"></button></div>
-        <p class="muted small">Chats, settings and the key are kept in this browser only.
-          <a href="https://github.com/Niko1221/Strata" target="_blank" rel="noopener noreferrer">Strata on GitHub</a></p>
-      </div>
-      <div class="st-card cfg-card" id="cfg-card" hidden>
-        <div class="req-head"><span class="card-title">Model settings</span><span class="muted small" id="cfg-file"></span></div>
-        <p class="muted small">Kept in the model's run config for every client. An empty field is the default. They
-          take effect the next time the model starts (close Strata's window and start it again).</p>
-        <form class="cfg-form" id="cfg-form"></form>
-        <div class="cfg-actions"><button class="st-btn st-btn--primary" id="cfg-save" type="button">Save</button>
-          <span class="muted small" id="cfg-msg" role="status"></span></div>
+        <p class="muted small">Model and server settings are in
+          <a href="http://127.0.0.1:8090/" data-settings-link target="_blank" rel="noopener noreferrer">Lum Settings</a>.</p>
+        <p class="muted small">Agent chats are stored by the local agent. Settings and the API key are kept in this browser only.
+        </p>
       </div>
     </div>
   </section>
@@ -266,8 +261,36 @@
     </div>
   </div>
 </aside>
+
+<!-- ============================ Chats drawer ============================ -->
+<aside class="st-drawer" id="sessions-drawer" data-open="false" aria-label="Chats" aria-hidden="true">
+  <div class="st-drawer__head"><span class="card-title">Chats</span>
+    <button class="st-btn st-btn--icon" id="sessions-close" aria-label="Close">
+      <svg class="st-icon"><use href="web/sprite.svg#i-chevron"/></svg></button></div>
+  <div class="st-drawer__body">
+    <input class="st-input" id="sessions-search" type="search" placeholder="Search chats&hellip;" aria-label="Search chats">
+    <div class="session-list" id="sessions-list"></div>
+  </div>
+</aside>
+
 <div class="scrim" id="scrim" hidden></div>
+<dialog id="artifact-viewer" aria-labelledby="artifact-title">
+  <div class="artifact-toolbar">
+    <strong id="artifact-title"></strong>
+    <button class="st-btn st-btn--secondary" type="button" id="artifact-close" autofocus>关闭</button>
+  </div>
+  <p id="artifact-status" role="status"></p>
+  <iframe id="artifact-frame" title="文档预览" sandbox="allow-scripts allow-modals" referrerpolicy="no-referrer" hidden></iframe>
+</dialog>
 <div class="st-toasts" id="toasts" aria-live="polite"></div>
+<script>
+  // Settings runs on the same machine; follow the name the page was opened with
+  // so the link also works from another device or through the local router.
+  document.querySelectorAll("a[data-settings-link]").forEach((a) => {
+    if (location.hostname) a.href = location.protocol + "//" + location.hostname + ":8090/";
+  });
+</script>
+<script src="web/katex.min.js"></script>
 <script src="web/app.js"></script>
 </body>
 </html>

@@ -65,6 +65,27 @@ class ControlTags(unittest.TestCase):
         chunks = self.chunks([("event", Event("content", "answer"))], True)
         self.assertEqual([d.get("content") for d in deltas(chunks) if d.get("content")], ["answer"])
 
+    def test_web_completion_confirms_public_final_text_and_distinguishes_engine_cancel(self):
+        answer = ("event", Event("content", "answer"))
+        thinking = ("event", Event("reasoning", "private"))
+        result = ("mcp", {"event": "result"})
+        call = ("event", Event("tool_call", call=ToolCall("add", {"a": 1})))
+        for finish, events, expected in [
+            ("stop", [thinking, answer], True), ("cancel", [answer], False),
+            ("length", [answer], False), ("stop", [thinking], False), ("stop", [answer, call], False),
+            ("stop", [answer, result], False), ("stop", [answer, result, answer], True),
+            ("stop", [answer, ("mcp", {"event": "limit"})], False),
+        ]:
+            with self.subTest(finish=finish, events=events):
+                stream = [*events, ("done", {"finish": finish, "completion_tokens": 2})]
+                chunks = list(openai_chunks(FakeService(), {"strata_web_turn_status": True}, [], True, None, 10,
+                                            threading.Event(), run=stream, tags=True))
+                self.assertIs(chunks[-1]["strata_turn_complete"], expected)
+                self.assertNotIn("private", "".join(delta.get("content", "") for delta in deltas(chunks)))
+                if finish == "cancel":
+                    self.assertEqual(chunks[-1]["choices"][0]["finish_reason"], "stop")
+        self.assertNotIn("strata_turn_complete", self.chunks([answer], False)[-1])
+
     def test_tool_calls_stay_structured(self):
         call = ToolCall("add", {"a": 1})
         chunks = list(openai_chunks(FakeService(), {}, [1], True, None, 10, threading.Event(),

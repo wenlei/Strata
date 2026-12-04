@@ -144,6 +144,22 @@ class LiteAgentRecovery(unittest.TestCase):
             self.assertEqual(lite_agent._external_port(19731), 19735)
             self.assertEqual(discover.call_count, 3)
 
+    @unittest.skipUnless(os.name == "nt", "the command-line scan is Windows-only")
+    def test_a_note_the_console_code_page_cannot_read_still_finds_the_port(self):
+        # A sidecar started with its own release note (here Chinese) made PowerShell print bytes that are not the
+        # console code page. subprocess' reader thread died on them, `stdout` came back None, and every /v1/agent/*
+        # request ended with an empty reply - the phone said it could not connect. Both sides now use UTF-8.
+        note = "--strata http://127.0.0.1:8080/v1 --port 65141 --app-notes 统一支付宝和微信识码卡片。"
+        with patch.object(lite_agent.subprocess, "run", return_value=SimpleNamespace(stdout=note.encode("utf-8"))) as run:
+            self.assertEqual(lite_agent._discover_external_port(8080), 65141)
+        self.assertTrue(run.call_args.args[0][-1].startswith("[Console]::OutputEncoding"))
+        self.assertNotIn("text", run.call_args.kwargs)
+
+    @unittest.skipUnless(os.name == "nt", "the command-line scan is Windows-only")
+    def test_a_scan_that_produced_nothing_is_not_a_crash(self):
+        with patch.object(lite_agent.subprocess, "run", return_value=SimpleNamespace(stdout=None)):
+            self.assertIsNone(lite_agent._discover_external_port(8080))
+
     def test_only_one_scan_for_a_burst(self):
         began = threading.Event()
         release = threading.Event()

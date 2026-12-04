@@ -5,6 +5,20 @@ and the app still disagree. Measurements here are computed, not eyeballed —
 contrast ratios use the WCAG 2.1 relative-luminance formula, with translucent
 tints composited over `--st-surface` first.
 
+## 0. Current direction: shadcn/ui (in progress)
+
+The app now builds on Tailwind CSS v4 and shadcn/ui (New York, neutral base).
+`src/styles/globals.css` imports Tailwind, the shadcn theme and the old kit; the
+kit sits in the lower `legacy` cascade layer, and
+`src/styles/shadcn-legacy.css` maps the old `st-*` classes onto the shadcn theme
+so screens keep working while they are migrated. The shared primitives in
+`src/components/ui.tsx` are shadcn components under their existing export names.
+
+New work should use the components in `src/components/ui/` and Tailwind
+utilities; add one with `npx shadcn@latest add <name>`. The sections below
+describe the kit that is being retired and apply only to screens that have not
+been migrated yet.
+
 ## 1. How the app consumes the kit
 
 `src/styles/kit/{tokens,components}.css` are synced verbatim from `../ui` by

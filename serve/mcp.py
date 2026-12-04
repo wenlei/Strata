@@ -35,6 +35,7 @@ from serve import lifeline
 
 PROTOCOL = "2025-06-18"               # the MCP revision Strata asks for; the server's answer is used as given
 DEFAULTS = {"timeout_s": 60.0, "max_result_chars": 20000, "max_rounds": 8, "start_timeout_s": 120.0}
+HTTP_CATALOG_REFRESH_S = 5.0
 
 
 class McpError(RuntimeError):
@@ -390,14 +391,15 @@ class McpServer:
         self.lock = threading.Lock()
         self.last_start = 0.0
 
-    def start(self) -> bool:
+    def start(self, cancel=None) -> bool:
         with self.lock:
-            return self._start()
+            return self._start(cancel)
 
-    def _start(self) -> bool:
+    def _start(self, cancel=None) -> bool:
+        keep_tools = self.kind == "http" and self.status in ("ready", "stopped")
         if self.transport is not None:
             self.transport.close()
-        self.status, self.error, self.last_start = "starting", None, time.monotonic()
+        self.status, self.error, self.last_start = "stopped" if keep_tools else "starting", None, time.monotonic()
         t = HttpTransport(self.name, self.cfg) if self.kind == "http" else StdioTransport(self.name, self.cfg)
         self.transport = t
         timeout = float(self.settings["start_timeout_s"])
@@ -405,34 +407,68 @@ class McpServer:
             t.start()
             res = t.request("initialize", {"protocolVersion": PROTOCOL, "capabilities": {},
                                            "clientInfo": {"name": "strata", "title": "Strata", "version": "1"}},
-                            timeout)
+                            timeout, cancel)
             t.protocol = str(res.get("protocolVersion") or PROTOCOL)
             self.info = {k: v for k, v in (res.get("serverInfo") or {}).items() if k in ("name", "title", "version")}
             self.info["protocol"] = t.protocol
             t.notify("notifications/initialized")
-            tools, cursor = [], None
-            for _ in range(100):                         # pages; a server that never stops paging is cut off
-                try:
-                    page = t.request("tools/list", {"cursor": cursor} if cursor else {}, timeout)
-                except McpError as e:
-                    if "code -32601" in str(e) and not tools:   # a server without tools (prompts/resources only)
-                        break
-                    raise
-                tools += [x for x in page.get("tools") or [] if isinstance(x, dict) and x.get("name")]
-                cursor = page.get("nextCursor")
-                if not cursor:
-                    break
+            tools = self._list_tools(t, timeout, cancel)
             self.tools, self.status = tools, "ready"
             names = ", ".join(x["name"] for x in tools[:8]) + (", ..." if len(tools) > 8 else "")
             print(f"[strata] MCP server {self.name!r}: {len(tools)} tool{'s' * (len(tools) != 1)}"
                   f"{' (' + names + ')' if tools else ''}", flush=True)
             return True
         except McpError as e:
-            self.status, self.error, self.tools = "failed", str(e), []
+            self.status, self.error = "stopped" if keep_tools else "failed", str(e)
+            if not keep_tools:
+                self.tools = []
+            self.transport = None
             t.close()
-            print(f"[strata] MCP server {self.name!r} did not start: {e}. Its tools are left out; the chat works "
-                  "without them.", flush=True)
+            print(f"[strata] MCP server {self.name!r} did not start: {e}", flush=True)
             return False
+
+    @staticmethod
+    def _list_tools(transport, timeout, cancel):
+        tools, cursor, seen = [], None, set()
+        for _ in range(100):
+            try:
+                page = transport.request("tools/list", {"cursor": cursor} if cursor else {}, timeout, cancel)
+            except McpError as e:
+                if "code -32601" in str(e) and cursor is None:  # prompts/resources only
+                    return []
+                raise
+            if not isinstance(page, dict) or not isinstance(page.get("tools"), list):
+                raise McpError("invalid MCP tool list")
+            tools.extend(tool for tool in page["tools"] if isinstance(tool, dict) and isinstance(tool.get("name"), str) and tool["name"])
+            cursor = page.get("nextCursor")
+            if not cursor:
+                return tools
+            if not isinstance(cursor, str) or cursor in seen:
+                raise McpError("invalid MCP tool list cursor")
+            seen.add(cursor)
+        raise McpError("MCP tool list exceeded 100 pages")
+
+    def refresh(self, cancel):
+        with self.lock:
+            if cancel.is_set():
+                return
+            t = self.transport
+            if t is None or not t.alive():
+                self._start(cancel)
+                return
+        # Discovery can wait on a slow page while chat continues using the last complete catalogue.
+        try:
+            tools = self._list_tools(t, float(self.settings["start_timeout_s"]), cancel)
+        except McpError as e:
+            with self.lock:
+                if self.transport is t:
+                    self.error = str(e)
+                    if not t.alive():
+                        self.status = "stopped"
+            return
+        with self.lock:
+            if self.transport is t and not cancel.is_set():
+                self.tools, self.error, self.status = tools, None, "ready"
 
     def call(self, tool: str, arguments: dict, timeout: float, cancel=None) -> dict:
         with self.lock:
@@ -497,48 +533,67 @@ class McpHub:
         self.settings = {**DEFAULTS, **(settings or {})}
         self.servers = {name: McpServer(name, cfg, self.settings) for name, cfg in servers.items()}
         self.threads: list[threading.Thread] = []
-        self._routes: dict[str, tuple[McpServer, str]] = {}
+        self._started: list[threading.Event] = []
+        self._stop = threading.Event()
 
     def start(self, wait: bool = False):
         """Start every server on its own thread (npx may download a package first: that must not delay the chat)."""
-        self.threads = [threading.Thread(target=s.start, daemon=True, name=f"mcp-{s.name}")
-                        for s in self.servers.values()]
-        for t in self.threads:
-            t.start()
+        if self._stop.is_set():
+            self._stop = threading.Event()
+            self._started.clear()
+            self.threads.clear()
+        if not self.threads:
+            for server in self.servers.values():
+                started = threading.Event()
+                worker = threading.Thread(target=self._run_server, args=(server, started, self._stop),
+                                          daemon=True, name=f"mcp-{server.name}")
+                self._started.append(started)
+                self.threads.append(worker)
+                worker.start()
         if wait:
             self.wait(None)
+
+    def _run_server(self, server, started, stop):
+        try:
+            server.start(stop)
+        finally:
+            started.set()
+        if server.kind == "http":
+            while not stop.wait(HTTP_CATALOG_REFRESH_S):
+                server.refresh(stop)
 
     def wait(self, timeout: float | None) -> None:
         """Wait (up to `timeout` s in all) for servers that are still starting."""
         end = None if timeout is None else time.monotonic() + timeout
-        for t in self.threads:
-            t.join(None if end is None else max(0.0, end - time.monotonic()))
+        for started in self._started:
+            started.wait(None if end is None else max(0.0, end - time.monotonic()))
 
     def routes(self) -> dict[str, tuple[McpServer, str]]:
         """tool name the model sees -> (server, the tool's own name).  A server that stopped after it was ready keeps
         its tools here: a call starts it again."""
-        out = {}
+        return {name: (server, tool["name"]) for name, server, tool in self._catalog()}
+
+    def _catalog(self):
+        names = set()
         for s in self.servers.values():
             if s.status not in ("ready", "stopped"):
                 continue
             for t in s.tools:
                 name = f"{_clean(s.name)}__{_clean(t['name'])}"[:64]
                 n = 2
-                while name in out:                       # two names that differ only in cleaned characters
+                while name in names:                     # two names that differ only in cleaned characters
                     name = f"{name[:60]}_{n}"
                     n += 1
-                out[name] = (s, t["name"])
-        self._routes = out
-        return out
+                names.add(name)
+                yield name, s, t
 
     def template_tools(self, exclude=()) -> list[dict]:
         """The tools in the chat template's form ({name, description, parameters}); `exclude`: names the request
         brought itself (those win)."""
         out = []
-        for name, (s, tool) in self.routes().items():
+        for name, _, t in self._catalog():
             if name in exclude:
                 continue
-            t = next(x for x in s.tools if x["name"] == tool)
             schema = t.get("inputSchema") if isinstance(t.get("inputSchema"), dict) else {}
             out.append({"name": name, "description": str(t.get("description") or t.get("title") or ""),
                         "parameters": schema or {"type": "object", "properties": {}}})
@@ -551,7 +606,7 @@ class McpHub:
         """Run one tool -> {"ok", "text" (what the model reads, capped), "chars" (its full length), "truncated",
         "ms", "server", "tool"}.  Errors become text starting with "error:"; only McpCancelled is raised."""
         t0 = time.monotonic()
-        server, tool = self._routes.get(name) or self.routes().get(name, (None, name))
+        server, tool = self.routes().get(name, (None, name))
         out = {"server": server.name if server else None, "tool": tool}
         if server is None:
             text, ok = f"error: there is no tool named {name!r}", False
@@ -577,18 +632,18 @@ class McpHub:
 
     def status(self) -> dict:
         """GET /mcp: every server, its state and its tools (for the web app)."""
-        routes = self.routes()
+        tools = {s: [] for s in self.servers.values()}
+        for name, server, tool in self._catalog():
+            tools[server].append({"name": name, "tool": tool["name"], "description": str(tool.get("description") or "")[:300]})
         servers = []
         for s in self.servers.values():
-            names = {tool: n for n, (srv, tool) in routes.items() if srv is s}
             servers.append({"name": s.name, "transport": s.kind, "status": s.status, "error": s.error,
-                            "info": s.info,
-                            "tools": [{"name": names.get(t["name"], t["name"]), "tool": t["name"],
-                                       "description": str(t.get("description") or "")[:300]} for t in s.tools]})
-        return {"servers": servers, "tools": len(routes),
+                            "info": s.info, "tools": tools[s]})
+        return {"servers": servers, "tools": sum(map(len, tools.values())),
                 "settings": {k: self.settings[k] for k in ("timeout_s", "max_result_chars", "max_rounds")}}
 
     def close(self):
+        self._stop.set()
         for s in self.servers.values():
             try:
                 s.close()

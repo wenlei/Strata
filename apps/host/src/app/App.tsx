@@ -12,6 +12,7 @@ import { FolderPathDialog } from '../components/FolderPathDialog';
 import { handleAppShortcut, runCommand } from '../lib/commands';
 import { useMedia } from '../lib/responsive';
 import { Btn, Dialog, IconBtn, Toasts } from '../components/ui';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { Brand } from '../components/Brand';
 import { SetupScreen } from '../screens/Setup';
 import { ChatScreen } from '../screens/Chat';
@@ -65,7 +66,7 @@ function AppShell() {
         {tr(!ready ? <BootSkeleton /> : <RouteView route={location.route}/>)}
       </main>
       <CommandPalette open={paletteOpen}/>
-      <Dialog open={location.query.get('settings') === '1'} title={tr("Settings")} className="settings-dialog" onClose={closeSettings}><SettingsScreen /></Dialog>
+      <Dialog open={location.query.get('settings') === '1'} title={tr("Settings")} wide className="settings-dialog h-[min(740px,calc(100dvh-3rem))]" onClose={closeSettings}><SettingsScreen /></Dialog>
       <ShortcutsDialog />
       <FolderPathDialog />
       {tr(setupOpen ? (<div className="setupmodal" role="dialog" aria-modal="true" aria-label={tr("Set up Strata")}>
@@ -201,4 +202,4 @@ class AppBoundary extends Component<{
         return <div className="app-recovery"><h1 className="h2">{tr("Strata couldn\u2019t show this screen")}</h1><p>{tr("Your saved conversations and settings are still available.")}</p><Btn variant="primary" onClick={() => { void bootstrap().then(() => this.setState({ failed: false })); }}>{tr("Retry")}</Btn></div>;
     }
 }
-export function App() { return <AppBoundary><AppShell /></AppBoundary>; }
+export function App() { return <AppBoundary><TooltipProvider delayDuration={200}><AppShell /></TooltipProvider></AppBoundary>; }
